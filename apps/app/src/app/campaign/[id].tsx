@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { derive } from '@daggerspire/core';
-import { api, useCampaign, type Campaign } from '../../lib/api';
+import { api, LOCAL, useCampaign, type Campaign } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { roll, RollView } from '../../lib/roll';
 import { Button, C, Card, Chip, Field, H1, H2, Md, P, Row, Screen, Slots, Stepper } from '../../lib/ui';
@@ -48,9 +48,9 @@ export default function Table() {
       <Stack.Screen options={{ title: campaign.name }} />
       <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <H1>{campaign.name}</H1>
-        <P dim>{live ? '● live' : '○ reconnecting…'}</P>
+        <P dim>{LOCAL ? 'solo · saved in this browser' : live ? '● live' : '○ reconnecting…'}</P>
       </Row>
-      {isGm && <P dim>Players join with code <P style={{ color: C.hope, fontWeight: '800' }}>{campaign.joinCode}</P></P>}
+      {isGm && !LOCAL && <P dim>Players join with code <P style={{ color: C.hope, fontWeight: '800' }}>{campaign.joinCode}</P></P>}
       <P dim>Table: {members.map((m) => `${m.name}${m.role === 'gm' ? ' (GM)' : ''}`).join(', ')}</P>
 
       <Card style={{ marginTop: 12, borderColor: C.fear }}>

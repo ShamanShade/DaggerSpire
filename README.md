@@ -37,6 +37,8 @@ npm run server       # API on http://localhost:8787 (DB_PATH, PORT env vars)
 npm run web          # web app; or `npm run app` and scan the QR code with Expo Go
 ```
 
+To build a standalone website with no server (solo mode, everything saved in the browser): `npm --workspace @daggerspire/app run build:site`, then host `apps/app/dist`.
+
 On a phone, the app talks to port 8787 on the computer running Expo. To point it somewhere else set `EXPO_PUBLIC_API_URL`.
 
 To refresh the SRD data from [seansbox/daggerheart-srd](https://github.com/seansbox/daggerheart-srd):

@@ -27,7 +27,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "build:web": "expo export --platform web"
+    "build:web": "expo export --platform web",
+    "build:site": "EXPO_PUBLIC_API_URL=local expo export --platform web --output-dir dist && node scripts/make-static.mjs dist"
   },
   "private": true
 }

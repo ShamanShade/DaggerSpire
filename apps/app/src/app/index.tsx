@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { SRD } from '@daggerspire/core';
-import { api, type Campaign, type Doc } from '../lib/api';
+import { api, LOCAL, type Campaign, type Doc } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Button, C, Card, Field, H1, H2, P, Row, Screen } from '../lib/ui';
 
@@ -33,7 +33,7 @@ export default function Home() {
     <Screen>
       <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <H1>Hi, {user.name}</H1>
-        <Button small kind="ghost" title="Sign out" onPress={signOut} />
+        {!LOCAL && <Button small kind="ghost" title="Sign out" onPress={signOut} />}
       </Row>
       {!!error && <P style={{ color: C.danger }}>{error}</P>}
 
@@ -41,15 +41,21 @@ export default function Home() {
       {campaigns.map((c) => (
         <Card key={c.id} onPress={() => router.push(`/campaign/${c.id}`)}>
           <P style={{ fontWeight: '700' }}>{c.name}</P>
-          <P dim>{c.role === 'gm' ? `You're the GM · code ${c.joinCode}` : 'Player'}</P>
+          <P dim>{c.role !== 'gm' ? 'Player' : LOCAL ? "You're the GM" : `You're the GM · code ${c.joinCode}`}</P>
         </Card>
       ))}
       <Card>
         <Field label="New campaign" placeholder="The Witherwild" value={newName} onChangeText={setNewName} />
         <Button title="Create campaign (you GM)" disabled={!newName.trim()} onPress={() => act(api('POST', '/api/campaigns', { name: newName }))} />
-        <P dim style={{ marginVertical: 10, textAlign: 'center' }}>or</P>
-        <Field label="Join with a code" placeholder="ABC234" value={code} onChangeText={setCode} autoCapitalize="characters" />
-        <Button kind="ghost" title="Join campaign" disabled={!code.trim()} onPress={() => act(api('POST', '/api/campaigns/join', { code }))} />
+        {LOCAL ? (
+          <P dim style={{ marginTop: 10 }}>Solo mode: everything is saved in this browser. Joining friends' tables needs the online server.</P>
+        ) : (
+          <>
+            <P dim style={{ marginVertical: 10, textAlign: 'center' }}>or</P>
+            <Field label="Join with a code" placeholder="ABC234" value={code} onChangeText={setCode} autoCapitalize="characters" />
+            <Button kind="ghost" title="Join campaign" disabled={!code.trim()} onPress={() => act(api('POST', '/api/campaigns/join', { code }))} />
+          </>
+        )}
       </Card>
 
       <H2>Characters</H2>

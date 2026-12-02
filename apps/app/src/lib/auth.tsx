@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, setToken, tokenStore, type User } from './api';
+import { api, LOCAL, setToken, tokenStore, type User } from './api';
 
 type Auth = {
   user: User | null;
@@ -16,7 +16,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const t = await tokenStore.get();
+      const t = LOCAL ? 'local' : await tokenStore.get();
       if (t) {
         await setToken(t);
         try {

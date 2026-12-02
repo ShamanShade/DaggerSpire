@@ -3,6 +3,10 @@ import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useRef, useState } from 'react';
 import type { Character } from '@daggerspire/core';
+import { localApi } from './local';
+
+/** EXPO_PUBLIC_API_URL=local runs solo, saving to this browser instead of a server. */
+export const LOCAL = process.env.EXPO_PUBLIC_API_URL === 'local';
 
 /** Server URL: EXPO_PUBLIC_API_URL, else the dev machine on port 8787. */
 export const API_URL =
@@ -27,6 +31,7 @@ export const setToken = (t: string | null) => {
 };
 
 export async function api<T = any>(method: string, path: string, body?: unknown): Promise<T> {
+  if (LOCAL) return localApi(method, path, body);
   const res = await fetch(API_URL + path, {
     method,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -96,7 +101,7 @@ export function useCampaign(id: number | null | undefined) {
       };
     };
     load();
-    connect();
+    if (!LOCAL) connect();
     return () => {
       closed.current = true;
       clearTimeout(timer);
