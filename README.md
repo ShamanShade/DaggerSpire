@@ -24,6 +24,10 @@ A Daggerheart campaign, character, homebrew and live-play app for iOS, Android a
 
 ## Hosting the server (accounts + live play on the website)
 
+**On your Windows PC:** download and double-click [`apps/server/windows/DaggerSpire-Server-Setup.cmd`](apps/server/windows/DaggerSpire-Server-Setup.cmd). It installs Node.js, runs the server in the background (and at every sign-in), and gives it a permanent https address with Tailscale Funnel (free account). It ends by showing that address: set it as the repo variable `API_URL` and re-run "Deploy website". Run the file again any time to update; data stays in `%LOCALAPPDATA%\DaggerSpire\data`.
+
+**On a cloud host:**
+
 The server is one small Node process with a SQLite file. `Dockerfile` builds it for any container host; keep `/data` on a persistent volume.
 
 Fly.io example:
