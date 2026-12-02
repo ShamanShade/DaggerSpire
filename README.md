@@ -11,11 +11,12 @@ A Daggerheart campaign, character, homebrew and live-play app for iOS, Android a
 - **Character builder**: the SRD creation steps: class & subclass, heritage (incl. mixed ancestry), traits, Tier 1 equipment, background questions, Experiences, domain cards, name & connections, with rule checks at each step.
 - **Character sheet**: Evasion, armor, thresholds and proficiency calculated from your gear; tap-to-mark HP, Stress, Armor and Hope; trait, attack and damage rolls; features and domain cards; inventory and gold; notes. GMs can mark damage on sheets in their campaign.
 - **Live table**: party overview, Fear tracker (GM), shared duality and dice rolls (rolled on the server so nobody can fake them), table notes and GM-only notes.
+- **Encounters (GM)**: put SRD adversaries on the field with HP/Stress tracking and attack/damage rolls, set an environment with its features, run countdowns; players see the field live without GM-only stats.
 - **Compendium**: every SRD class, subclass, ancestry, community, domain card, weapon, armor, item, consumable, adversary, environment and beastform, searchable and filterable by tier.
 
 ## Roadmap
 
-1. GM tools: encounter builder with SRD adversaries (HP/Stress tracking), environments, countdowns, session log
+1. Session log
 2. Level-up (tier options, proficiency, new domain cards, multiclassing) and beastforms / companions
 3. Homebrew editor (classes, subclasses, ancestries, communities, domain cards, gear, adversaries) shared into campaigns; the server and the `withHomebrew()` rules helper are already in place
 4. App store builds with EAS, server hosting

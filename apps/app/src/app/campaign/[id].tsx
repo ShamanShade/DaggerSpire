@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { derive } from '@daggerspire/core';
+import { derive, emptyEncounter, type Encounter } from '@daggerspire/core';
 import { api, LOCAL, useCampaign, type Campaign } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { EncounterPanel } from '../../lib/encounter';
 import { roll, RollView } from '../../lib/roll';
 import { Button, C, Card, Chip, Field, H1, H2, Md, P, Row, Screen, Slots, Stepper } from '../../lib/ui';
 
@@ -17,6 +18,8 @@ export default function Table() {
   const [rollError, setRollError] = useState('');
   const [notes, setNotes] = useState<{ notes: string; secret: string } | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latest = useRef(table);
+  const pending = useRef<{ state?: object; secret?: object }>({});
 
   useEffect(() => {
     if (table && notes === null) setNotes({ notes: table.campaign.state.notes ?? '', secret: table.campaign.secret?.notes ?? '' });
@@ -29,16 +32,32 @@ export default function Table() {
   const isGm = campaign.role === 'gm';
   const characters = docs.filter((d) => d.kind === 'character');
 
-  const patch = (body: { state?: object; secret?: object }) =>
-    api<Campaign>('PATCH', `/api/campaigns/${campaign.id}`, body).then((c) => setTable({ ...table, campaign: { ...c, role: campaign.role } }), (e) => setRollError(e.message));
-  const setFear = (fear: number) => {
-    setTable({ ...table, campaign: { ...campaign, state: { ...campaign.state, fear } } });
-    patch({ state: { ...campaign.state, fear } });
+  // Every state edit updates the screen now and saves the newest whole state after a short pause,
+  // so quick taps and typing become one write and never overwrite each other with stale copies.
+  latest.current = table;
+  const flush = () => {
+    const body = pending.current;
+    pending.current = {};
+    api<Campaign>('PATCH', `/api/campaigns/${campaign.id}`, body).catch((e) => setRollError(e.message));
   };
+  const save = (body: { state?: Record<string, unknown>; secret?: Record<string, unknown> }) => {
+    const t = latest.current!;
+    const next = {
+      ...t.campaign,
+      state: body.state ? { ...t.campaign.state, ...body.state } : t.campaign.state,
+      secret: body.secret ? { ...t.campaign.secret, ...body.secret } : t.campaign.secret,
+    };
+    latest.current = { ...t, campaign: next };
+    setTable(latest.current);
+    if (body.state) pending.current.state = next.state;
+    if (body.secret) pending.current.secret = next.secret;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(flush, 400);
+  };
+  const setFear = (fear: number) => save({ state: { fear } });
   const editNotes = (next: { notes: string; secret: string }) => {
     setNotes(next);
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => patch({ state: { ...campaign.state, notes: next.notes }, secret: { ...campaign.secret, notes: next.secret } }), 600);
+    save({ state: { notes: next.notes }, secret: { notes: next.secret } });
   };
   const doRoll = (req: { label: string; modifier?: number; expression?: string }) =>
     roll({ who: isGm ? 'GM' : user?.name, advantage: adv, ...req }, campaign.id).then(() => setRollError(''), (e) => setRollError(e.message));
@@ -75,6 +94,13 @@ export default function Table() {
         );
       })}
 
+      <EncounterPanel
+        encounter={(campaign.state.encounter as Encounter | undefined) ?? emptyEncounter()}
+        isGm={isGm}
+        onChange={(encounter) => save({ state: { encounter } })}
+        onRoll={(req) => doRoll(req)}
+      />
+
       <H2>Roll for the table</H2>
       <Card>
         <Row style={{ gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
@@ -109,12 +135,6 @@ export default function Table() {
         </>
       ) : (
         <Md text={campaign.state.notes || '_No notes yet._'} />
-      )}
-      {isGm && (
-        <Card style={{ marginTop: 16 }}>
-          <P dim>Coming next: encounter builder with SRD adversaries, environments, countdowns and session log.</P>
-          <Button kind="ghost" title="Browse adversaries" onPress={() => router.push('/compendium?kind=adversaries')} />
-        </Card>
       )}
     </Screen>
   );

@@ -174,3 +174,26 @@ export function rollDice(expression: string, rng: Rng = Math.random): DiceRoll |
   const modifier = Number(m[3] ?? 0);
   return { kind: 'dice', expression, rolls, modifier, total: rolls.reduce((a, b) => a + b, 0) + modifier };
 }
+
+/** Dice for an adversary's standard attack, from SRD text like "+3" and "1d12+2 phy". */
+export function adversaryAttack(a: { attack: { bonus: string; damage: string } }) {
+  const bonus = a.attack.bonus.trim();
+  const flatBonus = /^[+-]?\d+$/.test(bonus);
+  const damage = a.attack.damage.replace(/\s*(phy|mag)(\/(phy|mag))?$/i, '').trim();
+  return {
+    /** d20 + attack bonus; odd bonuses like "+2d4" are rolled separately and noted. */
+    toHit: flatBonus ? `1d20${Number(bonus) >= 0 ? '+' : ''}${Number(bonus)}` : '1d20',
+    bonusNote: flatBonus ? '' : bonus,
+    /** Dice expression, or null when the damage is a flat number. */
+    damage: /^\d*d\d+([+-]\d+)?$/i.test(damage) ? damage : null,
+    flatDamage: /^\d+$/.test(damage) ? Number(damage) : null,
+  };
+}
+
+/** Encounter kept in campaign state: everything the GM runs on the field. */
+export type Encounter = {
+  adversaries: { key: string; adversaryId: string; label: string; hpMarked: number; stressMarked: number; notes: string }[];
+  environmentId: string | null;
+  countdowns: { key: string; name: string; value: number; max: number }[];
+};
+export const emptyEncounter = (): Encounter => ({ adversaries: [], environmentId: null, countdowns: [] });

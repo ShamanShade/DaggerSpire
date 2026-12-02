@@ -9,5 +9,10 @@
     "**/*.ts",
     "**/*.tsx",
     "../../packages/core/src/**/*.ts"
+  ],
+  "exclude": [
+    "test",
+    "dist",
+    "node_modules"
   ]
 }
