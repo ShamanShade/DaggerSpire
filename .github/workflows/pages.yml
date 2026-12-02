@@ -40,6 +40,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/app/dist
+          # One name per attempt so "Re-run" doesn't collide with the first attempt's upload.
+          name: github-pages-${{ github.run_attempt }}
 
   deploy:
     needs: build
@@ -50,3 +52,5 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
