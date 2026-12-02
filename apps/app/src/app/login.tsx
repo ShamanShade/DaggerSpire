@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
+import { NO_LOGIN } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Button, C, Field, H1, P, Row, Screen } from '../lib/ui';
 
@@ -22,6 +23,16 @@ export default function Login() {
       setBusy(false);
     }
   };
+
+  if (NO_LOGIN)
+    return (
+      <Screen>
+        <H1>DaggerSpire</H1>
+        <P dim style={{ marginBottom: 16 }}>Build Daggerheart characters, run campaigns and play live with your table.</P>
+        {!!error && <P style={{ color: C.danger, marginBottom: 12 }}>{error}</P>}
+        <Button title="Continue" onPress={submit} disabled={busy} />
+      </Screen>
+    );
 
   return (
     <Screen>

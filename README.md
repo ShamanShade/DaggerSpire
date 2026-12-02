@@ -37,7 +37,7 @@ npm run server       # API on http://localhost:8787 (DB_PATH, PORT env vars)
 npm run web          # web app; or `npm run app` and scan the QR code with Expo Go
 ```
 
-To build a standalone website with no server (solo mode, everything saved in the browser): `npm --workspace @daggerspire/app run build:site`, then host `apps/app/dist`.
+To build the website: `npm --workspace @daggerspire/app run build:site`, then publish `apps/app/dist`. By default it is built for a claude.ai artifact (declare its `db` and `user` capabilities): campaigns, sheets and rolls live in the artifact's shared database, so everyone the page is shared with plays live. `SITE_MODE=local` builds a solo version that saves to the browser instead. In website mode GM-only rules and dice run in the page itself, so use the server for a table where that matters.
 
 On a phone, the app talks to port 8787 on the computer running Expo. To point it somewhere else set `EXPO_PUBLIC_API_URL`.
 

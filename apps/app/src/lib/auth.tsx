@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, LOCAL, setToken, tokenStore, type User } from './api';
+import { api, NO_LOGIN, setToken, tokenStore, type User } from './api';
 
 type Auth = {
   user: User | null;
@@ -16,13 +16,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const t = LOCAL ? 'local' : await tokenStore.get();
+      const t = NO_LOGIN ? 'none' : await tokenStore.get().catch(() => null);
       if (t) {
-        await setToken(t);
+        if (!NO_LOGIN) await setToken(t);
         try {
           setUser((await api('GET', '/api/me')).user);
         } catch {
-          await setToken(null);
+          if (!NO_LOGIN) await setToken(null).catch(() => {});
         }
       }
       setReady(true);
@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ready,
     signIn: async (mode, form) => {
       const res = await api('POST', `/api/${mode}`, form);
-      await setToken(res.token);
+      if (!NO_LOGIN) await setToken(res.token);
       setUser(res.user);
     },
     signOut: async () => {

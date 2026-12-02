@@ -4,9 +4,14 @@ import * as SecureStore from 'expo-secure-store';
 import { useEffect, useRef, useState } from 'react';
 import type { Character } from '@daggerspire/core';
 import { localApi } from './local';
+import { cloudApi, watchCampaign } from './cloud';
 
 /** EXPO_PUBLIC_API_URL=local runs solo, saving to this browser instead of a server. */
 export const LOCAL = process.env.EXPO_PUBLIC_API_URL === 'local';
+/** EXPO_PUBLIC_API_URL=artifact uses the claude.ai artifact's shared database: the hosted website, live for everyone. */
+export const CLOUD = process.env.EXPO_PUBLIC_API_URL === 'artifact';
+/** No sign-in screen: solo mode has one user, website mode uses the claude.ai account. */
+export const NO_LOGIN = LOCAL || CLOUD;
 
 /** Server URL: EXPO_PUBLIC_API_URL, else the dev machine on port 8787. */
 export const API_URL =
@@ -32,6 +37,7 @@ export const setToken = (t: string | null) => {
 
 export async function api<T = any>(method: string, path: string, body?: unknown): Promise<T> {
   if (LOCAL) return localApi(method, path, body);
+  if (CLOUD) return cloudApi(method, path, body);
   const res = await fetch(API_URL + path, {
     method,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -42,12 +48,12 @@ export async function api<T = any>(method: string, path: string, body?: unknown)
   return json;
 }
 
-export type User = { id: number; email: string; name: string };
-export type Doc<T = Character> = { id: number; kind: 'character' | 'homebrew'; ownerId: number; campaignId: number | null; data: T; updated: number };
+export type User = { id: number | string; email: string; name: string };
+export type Doc<T = Character> = { id: number; kind: 'character' | 'homebrew'; ownerId: number | string; campaignId: number | null; data: T; updated: number };
 export type CampaignState = { fear: number; notes: string; [k: string]: unknown };
-export type Campaign = { id: number; name: string; gmId: number; joinCode: string; role?: 'gm' | 'player'; state: CampaignState; secret?: { notes?: string; [k: string]: unknown } };
-export type Member = { id: number; name: string; role: 'gm' | 'player' };
-export type RollEntry = { id: number; userId: number; who: string; label: string; created: number; roll: import('@daggerspire/core').DualityRoll | import('@daggerspire/core').DiceRoll };
+export type Campaign = { id: number; name: string; gmId: number | string; joinCode: string; role?: 'gm' | 'player'; state: CampaignState; secret?: { notes?: string; [k: string]: unknown } };
+export type Member = { id: number | string; name: string; role: 'gm' | 'player' };
+export type RollEntry = { id: number; userId: number | string; who: string; label: string; created: number; roll: import('@daggerspire/core').DualityRoll | import('@daggerspire/core').DiceRoll };
 export type Table = { campaign: Campaign; members: Member[]; docs: Doc[]; rolls: RollEntry[] };
 
 /** Loads a campaign and keeps it live over a websocket. Reconnects with backoff. */
@@ -100,6 +106,13 @@ export function useCampaign(id: number | null | undefined) {
         timer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 15000));
       };
     };
+    if (CLOUD) {
+      let t: ReturnType<typeof setTimeout>;
+      // Bursts of snapshots (a write touches several queries) collapse into one reload.
+      const stop = watchCampaign(id, () => (clearTimeout(t), (t = setTimeout(load, 150))), setLive);
+      load();
+      return () => (clearTimeout(t), stop());
+    }
     load();
     if (!LOCAL) connect();
     return () => {

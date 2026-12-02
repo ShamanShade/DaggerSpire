@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { SRD } from '@daggerspire/core';
-import { api, LOCAL, type Campaign, type Doc } from '../lib/api';
+import { api, LOCAL, NO_LOGIN, type Campaign, type Doc } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Button, C, Card, Field, H1, H2, P, Row, Screen } from '../lib/ui';
 
@@ -33,7 +33,7 @@ export default function Home() {
     <Screen>
       <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <H1>Hi, {user.name}</H1>
-        {!LOCAL && <Button small kind="ghost" title="Sign out" onPress={signOut} />}
+        {!NO_LOGIN && <Button small kind="ghost" title="Sign out" onPress={signOut} />}
       </Row>
       {!!error && <P style={{ color: C.danger }}>{error}</P>}
 
