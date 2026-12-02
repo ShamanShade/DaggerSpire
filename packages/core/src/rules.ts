@@ -26,6 +26,7 @@ export function lookup(c: Character, data: Srd = SRD) {
     ancestry: byId(data.ancestries, c.ancestryId),
     mixedAncestry: byId(data.ancestries, c.mixedAncestryId),
     community: byId(data.communities, c.communityId),
+    transformation: byId(data.transformations, c.transformationId),
     primary: byId(data.weapons, c.primaryWeaponId),
     secondary: byId(data.weapons, c.secondaryWeaponId),
     armor: byId(data.armor, c.armorId),
@@ -118,6 +119,7 @@ export function validateCreation(c: Character, data: Srd = SRD) {
   if (!l.ancestry) errors.heritage.push('Choose an ancestry.');
   if (c.mixedAncestryId && !l.mixedAncestry) errors.heritage.push('Unknown second ancestry.');
   if (!l.community) errors.heritage.push('Choose a community.');
+  if (c.transformationId && !l.transformation) errors.heritage.push('Unknown transformation.');
 
   const sorted = TRAITS.map((t) => c.traits[t]).sort((a, b) => b - a);
   if (sorted.join() !== TRAIT_ARRAY.join()) errors.traits.push('Assign +2, +1, +1, +0, +0, -1 to your six traits.');

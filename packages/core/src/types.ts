@@ -1,6 +1,8 @@
 export type Feature = { name: string; kind?: string; text: string };
+/** Where an entry comes from: unset for the core SRD, e.g. "Hope & Fear"; homebrew entries are flagged. */
+type Sourced = { source?: string; homebrew?: boolean };
 
-export type ClassDef = {
+export type ClassDef = Sourced & {
   id: string;
   name: string;
   description: string;
@@ -19,7 +21,7 @@ export type ClassDef = {
   body: string;
 };
 
-export type SubclassDef = {
+export type SubclassDef = Sourced & {
   id: string;
   name: string;
   classId: string;
@@ -31,10 +33,10 @@ export type SubclassDef = {
   body: string;
 };
 
-export type HeritageDef = { id: string; name: string; description: string; features: Feature[]; body: string };
-export type DomainDef = { id: string; name: string; description: string };
-export type AbilityDef = { id: string; name: string; level: number; domain: string; type: string; recallCost: number; text: string };
-export type WeaponDef = {
+export type HeritageDef = Sourced & { id: string; name: string; description: string; features: Feature[]; body: string };
+export type DomainDef = Sourced & { id: string; name: string; description: string };
+export type AbilityDef = Sourced & { id: string; name: string; level: number; domain: string; type: string; recallCost: number; text: string };
+export type WeaponDef = Sourced & {
   id: string;
   name: string;
   tier: number;
@@ -46,8 +48,8 @@ export type WeaponDef = {
   burden: string;
   feature: Feature | null;
 };
-export type ArmorDef = { id: string; name: string; tier: number; thresholds: [number, number]; score: number; feature: Feature | null };
-export type AdversaryDef = {
+export type ArmorDef = Sourced & { id: string; name: string; tier: number; thresholds: [number, number]; score: number; feature: Feature | null };
+export type AdversaryDef = Sourced & {
   id: string;
   name: string;
   tier: number;
@@ -63,7 +65,7 @@ export type AdversaryDef = {
   features: Feature[];
   body: string;
 };
-export type EnvironmentDef = {
+export type EnvironmentDef = Sourced & {
   id: string;
   name: string;
   tier: number;
@@ -75,8 +77,10 @@ export type EnvironmentDef = {
   features: Feature[];
   body: string;
 };
-export type ItemDef = { id: string; name: string; text: string };
-export type BeastformDef = { id: string; name: string; tier: number; body: string };
+export type ItemDef = Sourced & { id: string; name: string; text: string };
+export type BeastformDef = Sourced & { id: string; name: string; tier: number; body: string };
+/** Hope & Fear: a change to a character (vampire, werewolf, ...), taken at creation or during a campaign. */
+export type TransformationDef = Sourced & { id: string; name: string; description: string; features: Feature[]; questions: string; body: string };
 
 export type Srd = {
   classes: ClassDef[];
@@ -92,6 +96,7 @@ export type Srd = {
   items: ItemDef[];
   consumables: ItemDef[];
   beastforms: BeastformDef[];
+  transformations: TransformationDef[];
 };
 
 export const TRAITS = ['agility', 'strength', 'finesse', 'instinct', 'presence', 'knowledge'] as const;
@@ -109,6 +114,8 @@ export type Character = {
   /** Mixed ancestry: first feature from ancestryId, second from this one. */
   mixedAncestryId?: string;
   communityId: string;
+  /** Hope & Fear transformation, if any. */
+  transformationId?: string;
   traits: Record<TraitId, number>;
   primaryWeaponId: string;
   secondaryWeaponId?: string;

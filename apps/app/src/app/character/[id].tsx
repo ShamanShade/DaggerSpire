@@ -175,6 +175,23 @@ export default function Sheet() {
         {(d.mixedAncestry ?? d.ancestry) && <Md text={`**_${(d.mixedAncestry ?? d.ancestry)!.features[1].name}:_** ${(d.mixedAncestry ?? d.ancestry)!.features[1].text}`} />}
         {d.community?.features.map((f) => <Md key={f.name} text={`**_${f.name}:_** ${f.text}`} />)}
       </Collapsible>
+      {(d.transformation || doc.ownerId === user?.id) && (
+        <Collapsible title={d.transformation ? `Transformation: ${d.transformation.name}` : 'Transformation'}>
+          {d.transformation ? (
+            <Md text={[d.transformation.description, ...d.transformation.features.map((f) => `**_${f.name}:_** ${f.text}`)].join('\n\n')} />
+          ) : (
+            <P dim>None. Hope & Fear transformations can happen during a campaign.</P>
+          )}
+          {doc.ownerId === user?.id && (
+            <Row style={{ gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+              <Chip label="None" selected={!c.transformationId} onPress={() => update({ transformationId: undefined })} />
+              {data.transformations.map((t) => (
+                <Chip key={t.id} label={t.name} selected={c.transformationId === t.id} onPress={() => update({ transformationId: t.id })} />
+              ))}
+            </Row>
+          )}
+        </Collapsible>
+      )}
       {d.cards.map((card) => (
         <Collapsible key={card.id} title={`${card.name} · ${cap(card.domain)} ${card.type} (recall ${card.recallCost})`}>
           <Md text={card.text} />

@@ -14,6 +14,7 @@ export const KINDS: { kind: keyof Srd; label: string }[] = [
   { kind: 'adversaries', label: 'Adversaries' },
   { kind: 'environments', label: 'Environments' },
   { kind: 'beastforms', label: 'Beastforms' },
+  { kind: 'transformations', label: 'Transformations' },
 ];
 
 /** One-line summary for list rows. */

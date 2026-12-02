@@ -123,6 +123,10 @@ export const HOMEBREW_SCHEMA: Record<HomebrewCollection, { label: string; fields
       { key: 'features', label: 'Features', type: 'features', min: 0, max: 8, kinds: true },
     ],
   },
+  transformations: {
+    label: 'Transformation',
+    fields: [name, description, { key: 'features', label: 'Features', type: 'features', min: 1, max: 4, kinds: true }, { key: 'questions', label: 'Questions', type: 'multiline' }],
+  },
   beastforms: { label: 'Beastform', fields: [name, tier, { key: 'body', label: 'Rules text', type: 'multiline', required: true }] },
 };
 
@@ -165,6 +169,7 @@ export function normalize(collection: HomebrewCollection, raw: any, id: string, 
   e.name = str(e.name, 100).trim() || `Unnamed ${schema.label.toLowerCase()}`;
 
   // Fields the SRD shapes carry that the form doesn't ask for directly.
+  if (collection === 'transformations') e.body = [e.description, md(e.features), e.questions && `### Questions\n\n${e.questions}`].filter(Boolean).join('\n\n');
   if (collection === 'ancestries' || collection === 'communities') {
     while (e.features.length < (collection === 'ancestries' ? 2 : 1)) e.features.push({ name: 'Feature', text: '' });
     e.body = [e.description, md(e.features)].filter(Boolean).join('\n\n');
@@ -200,7 +205,7 @@ export function normalize(collection: HomebrewCollection, raw: any, id: string, 
 /** SRD plus homebrew entries (each `{collection, entry}` as stored), cleaned and cross-linked. */
 export function buildContent(homebrew: { id: number | string; collection: string; entry: unknown }[], base: Srd = SRD): Srd {
   // Domains and classes first: other collections' selects validate against them.
-  const order: HomebrewCollection[] = ['domains', 'classes', 'subclasses', 'ancestries', 'communities', 'abilities', 'weapons', 'armor', 'items', 'consumables', 'adversaries', 'environments', 'beastforms'];
+  const order: HomebrewCollection[] = ['domains', 'classes', 'subclasses', 'ancestries', 'communities', 'abilities', 'weapons', 'armor', 'items', 'consumables', 'adversaries', 'environments', 'beastforms', 'transformations'];
   let data: Srd = { ...base };
   for (const col of order) {
     const extra = homebrew.filter((h) => h.collection === col).map((h) => normalize(col, h.entry, `hb-${h.id}`, data));

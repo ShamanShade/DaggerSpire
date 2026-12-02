@@ -117,6 +117,19 @@ export default function Builder() {
               ))}
           </Row>
           {d.mixedAncestry && <Md text={`Replaces ${d.ancestry?.features[1]?.name ?? 'the second feature'} with **_${d.mixedAncestry.features[1].name}:_** ${d.mixedAncestry.features[1].text}`} />}
+          <H2>Transformation (optional)</H2>
+          <P dim>Hope & Fear: start the campaign already changed, e.g. as a vampire or ghost. You can also take one later from your sheet.</P>
+          <Row style={{ flexWrap: 'wrap', gap: 6, marginVertical: 6 }}>
+            <Chip label="None" selected={!c.transformationId} onPress={() => set({ transformationId: undefined })} />
+            {data.transformations.map((t) => (
+              <Chip key={t.id} label={t.name} selected={c.transformationId === t.id} onPress={() => set({ transformationId: t.id })} />
+            ))}
+          </Row>
+          {d.transformation && (
+            <Card>
+              <Md text={d.transformation.body} />
+            </Card>
+          )}
           <H2>Community</H2>
           <Row style={{ flexWrap: 'wrap', gap: 6 }}>
             {data.communities.map((a) => (

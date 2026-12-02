@@ -15,6 +15,7 @@ A Daggerheart campaign, character, homebrew and live-play app for iOS, Android a
 - **Level-up**: levels 2–10 with tier achievements, advancement slots per tier (traits, HP, Stress, Experiences, Evasion, domain cards, subclass upgrades, Proficiency, multiclassing) and a new domain card each level.
 - **Homebrew**: editor for ancestries, communities, classes, subclasses, domains, domain cards, weapons, armor, items, consumables, adversaries, environments and beastforms; share entries into a campaign so the table can use them.
 - **Session log**: GM-written recaps per session, readable by the whole table.
+- **Hope & Fear expansion** (SRD 2.0): Assassin, Brawler, Warlock and Witch with their 8 subclasses, the Dread domain, 6 ancestries, 6 communities, 6 transformations (taken at creation or mid-campaign), 135 adversaries, 28 environments and 263 weapons, armor, loot and consumables.
 - **Compendium**: every SRD class, subclass, ancestry, community, domain card, weapon, armor, item, consumable, adversary, environment and beastform, searchable and filterable by tier.
 
 ## Roadmap
@@ -66,15 +67,16 @@ To build the claude.ai website: `npm --workspace @daggerspire/app run build:site
 
 On a phone, the app talks to port 8787 on the computer running Expo. To point it somewhere else set `EXPO_PUBLIC_API_URL`.
 
-To refresh the SRD data from [seansbox/daggerheart-srd](https://github.com/seansbox/daggerheart-srd):
+To refresh the SRD data: core content comes from [seansbox/daggerheart-srd](https://github.com/seansbox/daggerheart-srd); the Hope & Fear content that SRD 2.0 made public comes from the structured data of [Foundryborne Daggerheart](https://github.com/Foundryborne/daggerheart), taking only entries it marks as SRD content from Hope & Fear (no images or other assets).
 
 ```bash
 git clone --depth 1 https://github.com/seansbox/daggerheart-srd /tmp/srd-src
-npm run srd -- /tmp/srd-src
+git clone --depth 1 https://github.com/Foundryborne/daggerheart /tmp/fb
+npm run srd -- /tmp/srd-src /tmp/fb
 ```
 
 ## License notes
 
-This product includes materials from the Daggerheart System Reference Document 1.0, © Critical Role, LLC, under the terms of the Darrington Press Community Gaming (DPCGL) License. More information can be found at https://www.daggerheart.com/. There are minor modifications to format and structure.
+This product includes materials from the Daggerheart System Reference Document 1.0 and 2.0, © Critical Role, LLC, under the terms of the Darrington Press Community Gaming (DPCGL) License. More information can be found at https://www.daggerheart.com/. There are minor modifications to format and structure.
 
 Daggerheart and all related marks are trademarks of Critical Role, LLC and used with permission. This product is not affiliated with, endorsed, or sponsored by Critical Role or Darrington Press.
