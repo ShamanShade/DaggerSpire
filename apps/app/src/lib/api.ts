@@ -1,0 +1,108 @@
+import { Platform } from 'react-native';
+import Constants from 'expo-constants';
+import * as SecureStore from 'expo-secure-store';
+import { useEffect, useRef, useState } from 'react';
+import type { Character } from '@daggerspire/core';
+
+/** Server URL: EXPO_PUBLIC_API_URL, else the dev machine on port 8787. */
+export const API_URL =
+  process.env.EXPO_PUBLIC_API_URL ??
+  (Platform.OS === 'web'
+    ? `${location.protocol}//${location.hostname}:8787`
+    : `http://${Constants.expoConfig?.hostUri?.split(':')[0] ?? 'localhost'}:8787`);
+
+const TOKEN_KEY = 'daggerspire.token';
+export const tokenStore = {
+  get: async () => (Platform.OS === 'web' ? localStorage.getItem(TOKEN_KEY) : SecureStore.getItemAsync(TOKEN_KEY)),
+  set: async (t: string | null) => {
+    if (Platform.OS === 'web') return t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY);
+    return t ? SecureStore.setItemAsync(TOKEN_KEY, t) : SecureStore.deleteItemAsync(TOKEN_KEY);
+  },
+};
+
+let token: string | null = null;
+export const setToken = (t: string | null) => {
+  token = t;
+  return tokenStore.set(t);
+};
+
+export async function api<T = any>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(API_URL + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error ?? `Request failed (${res.status})`);
+  return json;
+}
+
+export type User = { id: number; email: string; name: string };
+export type Doc<T = Character> = { id: number; kind: 'character' | 'homebrew'; ownerId: number; campaignId: number | null; data: T; updated: number };
+export type CampaignState = { fear: number; notes: string; [k: string]: unknown };
+export type Campaign = { id: number; name: string; gmId: number; joinCode: string; role?: 'gm' | 'player'; state: CampaignState; secret?: { notes?: string; [k: string]: unknown } };
+export type Member = { id: number; name: string; role: 'gm' | 'player' };
+export type RollEntry = { id: number; userId: number; who: string; label: string; created: number; roll: import('@daggerspire/core').DualityRoll | import('@daggerspire/core').DiceRoll };
+export type Table = { campaign: Campaign; members: Member[]; docs: Doc[]; rolls: RollEntry[] };
+
+/** Loads a campaign and keeps it live over a websocket. Reconnects with backoff. */
+export function useCampaign(id: number | null | undefined) {
+  const [table, setTable] = useState<Table | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [live, setLive] = useState(false);
+  const closed = useRef(false);
+
+  useEffect(() => {
+    if (!id) return;
+    closed.current = false;
+    let ws: WebSocket | null = null;
+    let retry = 0;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const load = () => api<Table>('GET', `/api/campaigns/${id}`).then(setTable, (e) => setError(e.message));
+    const connect = () => {
+      ws = new WebSocket(API_URL.replace(/^http/, 'ws') + '/ws');
+      ws.onopen = () => ws?.send(JSON.stringify({ token, campaignId: id }));
+      ws.onmessage = (m) => {
+        const e = JSON.parse(String(m.data));
+        if (e.type === 'ready') {
+          retry = 0;
+          setLive(true);
+          load(); // catch anything missed while disconnected
+        }
+        setTable((t) => {
+          if (!t) return t;
+          switch (e.type) {
+            case 'campaign':
+              return { ...t, campaign: { ...e.campaign, role: t.campaign.role } };
+            case 'members':
+              return { ...t, members: e.members };
+            case 'doc':
+              return { ...t, docs: t.docs.some((d) => d.id === e.doc.id) ? t.docs.map((d) => (d.id === e.doc.id ? e.doc : d)) : [...t.docs, e.doc] };
+            case 'docRemoved':
+              return { ...t, docs: t.docs.filter((d) => d.id !== e.id) };
+            case 'roll':
+              return { ...t, rolls: [e.roll, ...t.rolls].slice(0, 50) };
+            default:
+              return t;
+          }
+        });
+        if (e.type === 'deleted') setError('This campaign was deleted.');
+      };
+      ws.onclose = (ev) => {
+        setLive(false);
+        if (closed.current || ev.code === 4003) return;
+        timer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 15000));
+      };
+    };
+    load();
+    connect();
+    return () => {
+      closed.current = true;
+      clearTimeout(timer);
+      ws?.close();
+    };
+  }, [id]);
+
+  return { table, setTable, error, live };
+}

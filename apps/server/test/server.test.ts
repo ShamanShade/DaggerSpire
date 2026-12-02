@@ -1,0 +1,68 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { AddressInfo } from 'node:net';
+import { WebSocket } from 'ws';
+import { createApp } from '../src/app.ts';
+
+test('accounts, campaigns, sheets, rolls and live updates', async () => {
+  const { server } = createApp(':memory:');
+  await new Promise<void>((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const api = async (method: string, path: string, body?: unknown, token?: string) => {
+    const res = await fetch(base + path, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return { status: res.status, json: (await res.json()) as any };
+  };
+
+  try {
+    const gm = (await api('POST', '/api/register', { email: 'gm@x.io', password: 'password1', name: 'GM' })).json.token;
+    const pl = (await api('POST', '/api/register', { email: 'p@x.io', password: 'password2', name: 'Player' })).json.token;
+    assert.equal((await api('POST', '/api/register', { email: 'gm@x.io', password: 'password1', name: 'GM' })).status, 409);
+    assert.equal((await api('POST', '/api/login', { email: 'gm@x.io', password: 'wrong-pass' })).status, 401);
+    assert.equal((await api('POST', '/api/login', { email: 'GM@x.io', password: 'password1' })).status, 200);
+    assert.equal((await api('GET', '/api/campaigns')).status, 401);
+
+    const camp = (await api('POST', '/api/campaigns', { name: 'Witherwild' }, gm)).json;
+    assert.equal((await api('GET', `/api/campaigns/${camp.id}`, undefined, pl)).status, 404);
+    assert.equal((await api('POST', '/api/campaigns/join', { code: camp.joinCode.toLowerCase() }, pl)).status, 200);
+
+    // Player listens live.
+    const ws = new WebSocket(base.replace('http', 'ws') + '/ws');
+    const events: any[] = [];
+    await new Promise<void>((resolve) => {
+      ws.on('open', () => ws.send(JSON.stringify({ token: pl, campaignId: camp.id })));
+      ws.on('message', (m) => {
+        const e = JSON.parse(String(m));
+        events.push(e);
+        if (e.type === 'ready') resolve();
+      });
+    });
+
+    const sheet = (await api('POST', '/api/docs', { kind: 'character', campaignId: camp.id, data: { name: 'Lyra', hpMarked: 0 } }, pl)).json;
+    assert.equal((await api('PUT', `/api/docs/${sheet.id}`, { data: { name: 'Lyra', hpMarked: 2 } }, gm)).status, 200, 'GM can mark damage');
+    assert.equal((await api('DELETE', `/api/docs/${sheet.id}`, undefined, gm)).status, 403, 'GM cannot delete a player sheet');
+
+    assert.equal((await api('PATCH', `/api/campaigns/${camp.id}`, { state: { fear: 3 } }, pl)).status, 403);
+    await api('PATCH', `/api/campaigns/${camp.id}`, { state: { fear: 3, notes: '' }, secret: { plot: 'twist' } }, gm);
+
+    const roll = (await api('POST', `/api/campaigns/${camp.id}/rolls`, { label: 'Presence', modifier: 2 }, pl)).json;
+    assert.equal(roll.roll.kind, 'duality');
+    assert.equal((await api('POST', `/api/campaigns/${camp.id}/rolls`, { expression: '9d9999' }, pl)).status, 400);
+
+    const view = (await api('GET', `/api/campaigns/${camp.id}`, undefined, pl)).json;
+    assert.equal(view.docs[0].data.hpMarked, 2);
+    assert.equal(view.campaign.state.fear, 3);
+    assert.equal(view.campaign.secret, undefined, 'players never see GM secrets');
+
+    await new Promise((r) => setTimeout(r, 50));
+    const types = events.map((e) => e.type);
+    assert.ok(types.includes('doc') && types.includes('campaign') && types.includes('roll'), types.join());
+    assert.equal(events.find((e) => e.type === 'campaign').campaign.secret, undefined);
+    ws.close();
+  } finally {
+    server.close();
+  }
+});

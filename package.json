@@ -1,0 +1,18 @@
+{
+  "name": "daggerspire",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "srd": "node packages/core/scripts/build-srd.mjs",
+    "test": "node --test packages/core/test/*.test.ts apps/server/test/*.test.ts",
+    "server": "node apps/server/src/index.ts",
+    "app": "npm --workspace @daggerspire/app run start",
+    "web": "npm --workspace @daggerspire/app run web"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}
