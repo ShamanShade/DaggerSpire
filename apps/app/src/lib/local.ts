@@ -50,6 +50,7 @@ export async function localApi(method: string, path: string, body: any = {}): Pr
         if (!roll) fail('Dice must look like 2d6+3.');
         const r = { id: id(), campaignId: c.id, userId: db.user.id, who: body.who || db.user.name, label: body.label ?? '', roll, created: now };
         db.rolls.unshift(r);
+        if (body.action === true && roll!.kind === 'duality' && roll!.outcome === 'fear') c.state = { ...c.state, fear: Math.min(12, (Number(c.state.fear) || 0) + 1) };
         db.rolls = db.rolls.slice(0, 200);
         return r;
       }

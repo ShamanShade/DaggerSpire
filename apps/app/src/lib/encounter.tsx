@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { adversaryAttack, type Encounter, type Srd } from '@daggerspire/core';
+import { BP_ADJUSTMENTS, STANDARD_CONDITIONS, adversaryAttack, battleBudget, type BpAdjustment, type Encounter, type Srd } from '@daggerspire/core';
 import { Button, C, Card, Chip, Collapsible, Field, H2, Md, P, Row, Slots, Stepper } from './ui';
 
 const key = () => Math.random().toString(36).slice(2, 10);
@@ -35,12 +35,17 @@ export function EncounterPanel({
   encounter: enc,
   isGm,
   data,
+  pcs,
+  partyTier,
   onChange,
   onRoll,
 }: {
   encounter: Encounter;
   isGm: boolean;
   data: Srd;
+  /** Characters in the campaign, and their highest tier, for the Battle Point budget. */
+  pcs: number;
+  partyTier: number;
   onChange: (e: Encounter) => void;
   onRoll: (req: { label: string; expression: string }) => void;
 }) {
@@ -50,9 +55,36 @@ export function EncounterPanel({
   const set = (patch: Partial<Encounter>) => onChange({ ...enc, ...patch });
   const setAdv = (k: string, patch: Partial<Encounter['adversaries'][number]>) => set({ adversaries: enc.adversaries.map((a) => (a.key === k ? { ...a, ...patch } : a)) });
 
+  const onField = enc.adversaries.map((a) => byId(data.adversaries, a.adversaryId)).filter((x) => !!x);
+  const bp = battleBudget(Math.max(1, pcs), partyTier, onField, enc.bp ?? []);
+  const toggleBp = (k: BpAdjustment) => set({ bp: (enc.bp ?? []).includes(k) ? (enc.bp ?? []).filter((x) => x !== k) : [...(enc.bp ?? []), k] });
+
   return (
     <View>
       <H2>Encounter</H2>
+      {isGm && (
+        <Card style={{ borderColor: bp.left < 0 ? C.danger : C.border }}>
+          <P style={{ fontWeight: '700' }}>
+            Battle Points: {bp.spent} / {bp.budget} spent ({bp.left >= 0 ? `${bp.left} left` : `${-bp.left} over`})
+          </P>
+          <P dim>
+            Budget 3 × {Math.max(1, pcs)} PCs + 2 = {3 * Math.max(1, pcs) + 2}. Costs: Minions 1 per group of {Math.max(1, pcs)}, Social/Support 1, Horde/Ranged/Skulk/Standard 2, Leader 3, Bruiser 4, Solo 5.
+          </P>
+          <Row style={{ gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+            {(Object.keys(BP_ADJUSTMENTS) as BpAdjustment[]).map((k) => {
+              const a = BP_ADJUSTMENTS[k];
+              return (
+                <Chip
+                  key={k}
+                  label={`${a.label} (${a.bp > 0 ? '+' : ''}${a.bp})${a.auto ? ' · auto' : ''}`}
+                  selected={bp.applied.includes(k)}
+                  onPress={() => !a.auto && toggleBp(k)}
+                />
+              );
+            })}
+          </Row>
+        </Card>
+      )}
 
       {/* Environment */}
       {env ? (
@@ -95,6 +127,7 @@ export function EncounterPanel({
               <P style={{ fontWeight: '700', flex: 1 }}>
                 {a.label}
                 {down ? ' · defeated' : ''}
+                {isGm && (a.conditions ?? []).length ? ` · ${a.conditions!.join(', ')}` : ''}
               </P>
               {isGm && <Button small kind="ghost" title="Remove" onPress={() => set({ adversaries: enc.adversaries.filter((x) => x.key !== a.key) })} />}
             </Row>
@@ -119,11 +152,21 @@ export function EncounterPanel({
                     <Md key={f.name} text={`**_${f.name}${f.kind ? ` - ${f.kind}` : ''}:_** ${f.text}`} />
                   ))}
                 </Collapsible>
+                <Row style={{ gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                  {STANDARD_CONDITIONS.map((k) => (
+                    <Chip
+                      key={k}
+                      label={k}
+                      selected={(a.conditions ?? []).includes(k)}
+                      onPress={() => setAdv(a.key, { conditions: (a.conditions ?? []).includes(k) ? (a.conditions ?? []).filter((x) => x !== k) : [...(a.conditions ?? []), k] })}
+                    />
+                  ))}
+                </Row>
                 <Field label="Notes" value={a.notes} onChangeText={(notes) => setAdv(a.key, { notes })} />
               </>
             ) : (
               <P dim>
-                HP {a.hpMarked}/{def.hp} marked{a.notes ? ` · ${a.notes}` : ''}
+                HP {a.hpMarked}/{def.hp} marked{(a.conditions ?? []).length ? ` · ${a.conditions!.join(', ')}` : ''}{a.notes ? ` · ${a.notes}` : ''}
               </P>
             )}
           </Card>

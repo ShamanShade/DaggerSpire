@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { derive, emptyEncounter, type Encounter } from '@daggerspire/core';
+import { activeConditions, derive, emptyEncounter, tierFor, type Encounter } from '@daggerspire/core';
+import { FearPanel, GmRestPanel, SpotlightPanel, WikiPanel } from '../../lib/gmTools';
 import { useContent } from '../../lib/content';
-import { api, LOCAL, useCampaign, type Campaign } from '../../lib/api';
+import { api, LOCAL, useCampaign, useFlushOnLeave, type Campaign } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { EncounterPanel } from '../../lib/encounter';
 import { roll, RollView } from '../../lib/roll';
@@ -23,6 +24,15 @@ export default function Table() {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(table);
   const pending = useRef<{ state?: object; secret?: object }>({});
+  // GM edits still waiting in the save delay are sent right away if the GM leaves.
+  useFlushOnLeave(() => {
+    if (!saveTimer.current || !Object.keys(pending.current).length) return;
+    clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    const body = pending.current;
+    pending.current = {};
+    api('PATCH', `/api/campaigns/${id}`, body, { keepalive: true }).catch(() => {});
+  });
 
   useEffect(() => {
     if (table && notes === null) setNotes({ notes: table.campaign.state.notes ?? '', secret: table.campaign.secret?.notes ?? '' });
@@ -39,6 +49,7 @@ export default function Table() {
   // so quick taps and typing become one write and never overwrite each other with stale copies.
   latest.current = table;
   const flush = () => {
+    saveTimer.current = null;
     const body = pending.current;
     pending.current = {};
     api<Campaign>('PATCH', `/api/campaigns/${campaign.id}`, body).catch((e) => setRollError(e.message));
@@ -78,6 +89,7 @@ export default function Table() {
       <Card style={{ marginTop: 12, borderColor: C.fear }}>
         <Slots label="Fear" max={12} marked={campaign.state.fear ?? 0} color={C.fear} onChange={isGm ? setFear : undefined} />
         {isGm && <Stepper label="Fear" value={campaign.state.fear ?? 0} max={12} onChange={setFear} />}
+        <FearPanel state={campaign.state} isGm={isGm} save={save} />
       </Card>
 
       <H2>Party</H2>
@@ -93,17 +105,33 @@ export default function Table() {
               Evasion {d.evasion} · Thresholds {d.thresholds.major}/{d.thresholds.severe} · HP {doc.data.hpMarked}/{d.hpMax} · Stress {doc.data.stressMarked}/{d.stressMax} · Hope {doc.data.hope} · Armor{' '}
               {doc.data.armorMarked}/{d.armorScore}
             </P>
+            {(() => {
+              const flags = [...(doc.data.dead ? ['Dead'] : doc.data.unconscious ? ['Unconscious'] : []), ...activeConditions(doc.data, d.stressMax), ...(d.beastform ? [`Beastform: ${d.beastform.name}`] : [])];
+              return flags.length ? <P style={{ color: C.hope }}>{flags.join(' · ')}</P> : null;
+            })()}
           </Card>
         );
       })}
+      {characters.length > 0 && <SpotlightPanel state={campaign.state} isGm={isGm} save={save} characters={characters} />}
 
       <EncounterPanel
         encounter={(campaign.state.encounter as Encounter | undefined) ?? emptyEncounter()}
         isGm={isGm}
         data={data}
+        pcs={characters.length}
+        partyTier={Math.max(1, ...characters.map((c) => tierFor(c.data.level)))}
         onChange={(encounter) => save({ state: { encounter } })}
         onRoll={(req) => doRoll(req)}
       />
+      {isGm && (
+        <GmRestPanel
+          state={campaign.state}
+          save={save}
+          pcs={characters.length}
+          encounter={(campaign.state.encounter as Encounter | undefined) ?? emptyEncounter()}
+          onEncounter={(encounter) => save({ state: { encounter } })}
+        />
+      )}
 
       <H2>Roll for the table</H2>
       <Card>
@@ -130,6 +158,8 @@ export default function Table() {
       {rolls.slice(0, 15).map((r) => (
         <RollView key={r.id} entry={r} />
       ))}
+
+      <WikiPanel state={campaign.state} secret={campaign.secret} isGm={isGm} save={save} />
 
       <SessionLog sessions={(campaign.state.sessions as Session[] | undefined) ?? []} isGm={isGm} onChange={(sessions) => save({ state: { sessions } })} />
 

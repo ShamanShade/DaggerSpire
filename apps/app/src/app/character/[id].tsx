@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { TRAITS, derive, type Character } from '@daggerspire/core';
+import { TRAITS, applyRoll, derive, type Character, type RestKind } from '@daggerspire/core';
+import { BeastformPanel, CompanionPanel, ConditionsPanel, DeathPanel, LoadoutPanel, RestPanel } from '../../lib/playerTools';
 import { useContent } from '../../lib/content';
-import { api, useCampaign, type Campaign, type Doc, type RollEntry } from '../../lib/api';
+import { api, useCampaign, useFlushOnLeave, type Campaign, type Doc, type RollEntry } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { roll, RollView, type RollRequest } from '../../lib/roll';
 import { Button, C, Card, Chip, Collapsible, Field, H1, H2, Md, P, Row, Screen, Slots, Stepper, s } from '../../lib/ui';
@@ -18,11 +19,21 @@ export default function Sheet() {
   const [doc, setDoc] = useState<Doc | null>(null);
   const [error, setError] = useState('');
   const [lastRoll, setLastRoll] = useState<RollEntry | null>(null);
+  const [useExp, setUseExp] = useState<string[]>([]);
+  const [resting, setResting] = useState<RestKind | null>(null);
   const [adv, setAdv] = useState<-1 | 0 | 1>(0);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [newItem, setNewItem] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSave = useRef<{ id: number; data: Character } | null>(null);
+  // A change still waiting in the 400 ms save delay is sent right away if you leave.
+  useFlushOnLeave(() => {
+    if (!pending.current || !pendingSave.current) return;
+    clearTimeout(pending.current);
+    pending.current = null;
+    api('PUT', `/api/docs/${pendingSave.current.id}`, { data: pendingSave.current.data }, { keepalive: true }).catch(() => {});
+  });
   const { table } = useCampaign(doc?.campaignId);
 
   useFocusEffect(
@@ -46,8 +57,11 @@ export default function Sheet() {
   const canEdit = doc.ownerId === user?.id || table?.campaign.role === 'gm';
 
   const update = (patch: Partial<Character>) => {
-    const next = { ...doc, data: { ...c, ...patch } };
+    // An ally clearing a Hit Point wakes an unconscious character.
+    const wake = c.unconscious && patch.hpMarked !== undefined && patch.hpMarked < c.hpMarked ? { unconscious: false } : {};
+    const next = { ...doc, data: { ...c, ...patch, ...wake } };
     setDoc(next);
+    pendingSave.current = { id: doc.id, data: next.data };
     if (pending.current) clearTimeout(pending.current);
     pending.current = setTimeout(async () => {
       try {
@@ -61,7 +75,31 @@ export default function Sheet() {
     }, 400);
   };
 
-  const doRoll = (req: RollRequest) => roll({ who: c.name, advantage: adv, ...req }, doc.campaignId).then(setLastRoll, (e) => setError(e.message));
+  const rollAt = (req: RollRequest) =>
+    roll({ who: c.name, advantage: adv, ...req }, doc.campaignId).then(
+      (e) => (setLastRoll(e), e),
+      (e) => (setError(e.message), undefined),
+    );
+  const doRoll = rollAt;
+  /** An action roll: spends a Hope per Experience used, then applies the result (Hope gained, crit clears a Stress; Fear goes to the GM). */
+  const actionRoll = async (label: string, modifier: number, hopeCost = 0) => {
+    const exps = d.experiences.filter((e) => useExp.includes(e.name));
+    const cost = hopeCost + exps.length;
+    if (cost > c.hope) return setError(`That needs ${cost} Hope; you have ${c.hope}.`);
+    setError('');
+    const e = await rollAt({ label: label + (exps.length ? ` + ${exps.map((x) => x.name).join(', ')}` : ''), modifier: modifier + exps.reduce((n, x) => n + x.bonus, 0), action: true });
+    setUseExp([]);
+    if (!e || e.roll.kind !== 'duality' || !canEdit) return;
+    const after = applyRoll({ ...c, hope: c.hope - cost }, e.roll, d.hopeMax);
+    update({ hope: after.hope, stressMarked: after.stressMarked });
+  };
+  /** "2d8+1" on a critical hit: add the dice's maximum (2d8+17). */
+  const critExpr = (expr: string) => {
+    const m = expr.match(/^(\d*)d(\d+)([+-]\d+)?$/);
+    return m ? `${m[1] || 1}d${m[2]}+${Number(m[3] ?? 0) + Number(m[1] || 1) * Number(m[2])}` : expr;
+  };
+  const lastCrit = lastRoll?.roll.kind === 'duality' && lastRoll.roll.outcome === 'crit';
+  const tools = { c, d, update, rollAt, canEdit };
   const moveTo = (campaignId: number | null) => api<Doc>('PUT', `/api/docs/${doc.id}`, { campaignId }).then(setDoc, (e) => setError(e.message));
 
   return (
@@ -101,7 +139,10 @@ export default function Sheet() {
         <P dim>
           Damage: below {d.thresholds.major} mark 1 HP · {d.thresholds.major}+ mark 2 · {d.thresholds.severe}+ mark 3
         </P>
+        {(c.scars ?? 0) > 0 && <P dim>Scars: {c.scars} Hope slot{c.scars === 1 ? '' : 's'} crossed out.</P>}
       </Card>
+      <DeathPanel {...tools} />
+      <ConditionsPanel {...tools} />
 
       <H2>Roll</H2>
       <Row style={{ gap: 6, marginBottom: 8 }}>
@@ -110,21 +151,29 @@ export default function Sheet() {
       </Row>
       <Row style={{ gap: 8, flexWrap: 'wrap' }}>
         {TRAITS.map((t) => (
-          <Pressable key={t} onPress={() => doRoll({ label: cap(t), modifier: d.traits[t] })} accessibilityRole="button" accessibilityLabel={`Roll ${t}`} style={[s.card, { alignItems: 'center', minWidth: 96, marginBottom: 0 }]}>
+          <Pressable key={t} onPress={() => actionRoll(cap(t), d.traits[t])} accessibilityRole="button" accessibilityLabel={`Roll ${t}`} style={[s.card, { alignItems: 'center', minWidth: 96, marginBottom: 0 }]}>
             <Text style={s.label}>{cap(t)}</Text>
             <Text style={[s.h2, { marginVertical: 0 }]}>{fmt(d.traits[t])}</Text>
           </Pressable>
         ))}
       </Row>
-      {d.experiences.map((e) => (
-        <P key={e.name} dim style={{ marginTop: 6 }}>
-          Experience: {e.name} {fmt(e.bonus)} (spend a Hope to add it)
-        </P>
-      ))}
+      <P dim style={{ marginTop: 8 }}>Add Experiences to your next roll (1 Hope each):</P>
+      <Row style={{ gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+        {d.experiences.map((e) => (
+          <Chip key={e.name} label={`${e.name} ${fmt(e.bonus)}`} selected={useExp.includes(e.name)} onPress={() => setUseExp(useExp.includes(e.name) ? useExp.filter((x) => x !== e.name) : [...useExp, e.name])} />
+        ))}
+      </Row>
+      {canEdit && (
+        <Row style={{ gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+          <Button small kind="ghost" title="Help an Ally (1 Hope)" disabled={c.hope < 1} onPress={() => (update({ hope: c.hope - 1 }), rollAt({ label: 'Help an Ally: advantage die', expression: '1d6' }))} />
+          <Button small kind="ghost" title="Tag Team roll (3 Hope)" disabled={c.hope < 3} onPress={() => actionRoll('Tag Team roll', 0, 3)} />
+        </Row>
+      )}
+      <P dim style={{ marginTop: 6 }}>Rolls apply themselves: with Hope you gain a Hope, a crit also clears a Stress, and with Fear the GM gains a Fear.</P>
       {lastRoll && <View style={{ marginTop: 10 }}><RollView entry={lastRoll} /></View>}
 
-      <H2>Weapons</H2>
-      {[d.primary, d.secondary].filter((w) => !!w).map((w) => (
+      {!d.form && <H2>Weapons</H2>}
+      {(d.form ? [] : [d.primary, d.secondary]).filter((w) => !!w).map((w) => (
         <Card key={w.id}>
           <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
             <View style={{ flex: 1 }}>
@@ -137,8 +186,9 @@ export default function Sheet() {
               </P>
             </View>
             <View style={{ gap: 6 }}>
-              <Button small title="Attack" onPress={() => doRoll({ label: `${w.name} attack`, modifier: d.traits[w.trait.toLowerCase() as keyof typeof d.traits] ?? 0 })} />
+              <Button small title="Attack" onPress={() => actionRoll(`${w.name} attack`, d.traits[w.trait.toLowerCase() as keyof typeof d.traits] ?? 0)} />
               <Button small kind="ghost" title="Damage" onPress={() => doRoll({ label: `${w.name} damage`, expression: d.damage(w) })} />
+              {lastCrit && <Button small kind="ghost" title="Crit damage" onPress={() => doRoll({ label: `${w.name} critical damage`, expression: critExpr(d.damage(w)) })} />}
             </View>
           </Row>
         </Card>
@@ -149,6 +199,10 @@ export default function Sheet() {
           {d.armor.feature ? ` · ${d.armor.feature.name}: ${d.armor.feature.text}` : ''}
         </P>
       )}
+
+      {(d.cls?.classFeatures.some((f) => f.name === 'Beastform') || d.multiclass?.cls?.classFeatures.some((f) => f.name === 'Beastform')) && <BeastformPanel {...tools} data={data} />}
+      {(d.subclass?.id === 'beastbound' || d.multiclass?.subclass?.id === 'beastbound') && <CompanionPanel {...tools} />}
+      {canEdit && <RestPanel {...tools} calledRest={(() => { const r = table?.campaign.state.rest; return r && Date.now() - r.at < 3 * 3600_000 ? r.kind : undefined; })()} resting={resting} setResting={setResting} />}
 
       <H2>Features & cards</H2>
       {d.cls && (
@@ -192,11 +246,7 @@ export default function Sheet() {
           )}
         </Collapsible>
       )}
-      {d.cards.map((card) => (
-        <Collapsible key={card.id} title={`${card.name} · ${cap(card.domain)} ${card.type} (recall ${card.recallCost})`}>
-          <Md text={card.text} />
-        </Collapsible>
-      ))}
+      <LoadoutPanel {...tools} resting={!!resting} />
 
       <H2>Inventory</H2>
       <Card>

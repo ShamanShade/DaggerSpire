@@ -17,6 +17,7 @@ test('accounts, campaigns, sheets, rolls and live updates', async () => {
     return { status: res.status, json: (await res.json()) as any };
   };
 
+  let ws: WebSocket | undefined;
   try {
     const gm = (await api('POST', '/api/register', { email: 'gm@x.io', password: 'password1', name: 'GM' })).json.token;
     const pl = (await api('POST', '/api/register', { email: 'p@x.io', password: 'password2', name: 'Player' })).json.token;
@@ -30,11 +31,11 @@ test('accounts, campaigns, sheets, rolls and live updates', async () => {
     assert.equal((await api('POST', '/api/campaigns/join', { code: camp.joinCode.toLowerCase() }, pl)).status, 200);
 
     // Player listens live.
-    const ws = new WebSocket(base.replace('http', 'ws') + '/ws');
+    ws = new WebSocket(base.replace('http', 'ws') + '/ws');
     const events: any[] = [];
     await new Promise<void>((resolve) => {
-      ws.on('open', () => ws.send(JSON.stringify({ token: pl, campaignId: camp.id })));
-      ws.on('message', (m) => {
+      ws!.on('open', () => ws!.send(JSON.stringify({ token: pl, campaignId: camp.id })));
+      ws!.on('message', (m) => {
         const e = JSON.parse(String(m));
         events.push(e);
         if (e.type === 'ready') resolve();
@@ -49,12 +50,21 @@ test('accounts, campaigns, sheets, rolls and live updates', async () => {
     await api('PATCH', `/api/campaigns/${camp.id}`, { state: { fear: 3, notes: '' }, secret: { plot: 'twist' } }, gm);
 
     const roll = (await api('POST', `/api/campaigns/${camp.id}/rolls`, { label: 'Presence', modifier: 2 }, pl)).json;
+    // Action rolls with Fear give the GM a Fear; keep rolling until one lands with Fear.
+    let before = (await api('GET', `/api/campaigns/${camp.id}`, undefined, gm)).json.campaign.state.fear ?? 0;
+    for (let i = 0; i < 60; i++) {
+      const r = (await api('POST', `/api/campaigns/${camp.id}/rolls`, { label: 'Act', action: true }, pl)).json;
+      const now = (await api('GET', `/api/campaigns/${camp.id}`, undefined, gm)).json.campaign.state.fear ?? 0;
+      assert.equal(now - before, r.roll.outcome === 'fear' ? 1 : 0);
+      if (r.roll.outcome === 'fear') break;
+      before = now;
+    }
     assert.equal(roll.roll.kind, 'duality');
     assert.equal((await api('POST', `/api/campaigns/${camp.id}/rolls`, { expression: '9d9999' }, pl)).status, 400);
 
     const view = (await api('GET', `/api/campaigns/${camp.id}`, undefined, pl)).json;
     assert.equal(view.docs[0].data.hpMarked, 2);
-    assert.equal(view.campaign.state.fear, 3);
+    assert.equal(view.campaign.state.fear, 4, 'GM set 3, then an action roll with Fear added 1');
     assert.equal(view.campaign.secret, undefined, 'players never see GM secrets');
 
     await new Promise((r) => setTimeout(r, 50));
@@ -63,6 +73,7 @@ test('accounts, campaigns, sheets, rolls and live updates', async () => {
     assert.equal(events.find((e) => e.type === 'campaign').campaign.secret, undefined);
     ws.close();
   } finally {
+    ws?.terminate(); // a failed assertion must not leave the socket open and hang the run
     server.close();
   }
 });

@@ -78,6 +78,10 @@ export async function cloudApi(method: string, path: string, body: any = {}): Pr
       if (!roll) fail('Dice must look like 2d6+3.');
       const r = { id: newId(), campaignId: c.id, userId: me, who: String(body.who || (await nameOf([me]))(me)).slice(0, 80), label: String(body.label ?? '').slice(0, 100), roll, created: Date.now() };
       await db.doc(`rolls/${r.id}`).set(r);
+      if (body.action === true && roll!.kind === 'duality' && roll!.outcome === 'fear') {
+        const fresh = (await db.doc(`campaigns/${c.id}`).get()).data() ?? c;
+        await db.doc(`campaigns/${c.id}`).set({ ...fresh, state: { ...fresh.state, fear: Math.min(12, (Number(fresh.state?.fear) || 0) + 1) } });
+      }
       // Keep the newest 50 per campaign so the store doesn't grow without bound.
       const old = await db.collection('rolls').where('campaignId', '==', c.id).orderBy('created', 'desc').get();
       for (const d of old.docs.slice(50)) await db.doc(`rolls/${d.id}`).delete();

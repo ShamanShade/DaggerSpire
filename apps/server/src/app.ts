@@ -178,6 +178,12 @@ export function createApp(dbPath = ':memory:') {
         const rid = Number(run('INSERT INTO rolls (campaign_id, user_id, who, label, data, created) VALUES (?, ?, ?, ?, ?, ?)', id, u.id, who, label, JSON.stringify(roll), Date.now()).lastInsertRowid);
         const out = rollOut(one('SELECT * FROM rolls WHERE id = ?', rid)!);
         broadcast(id, () => ({ type: 'roll', roll: out }));
+        // An action roll with Fear gives the GM a Fear (players can't edit the campaign, so the server does it).
+        if (body.action === true && roll.kind === 'duality' && roll.outcome === 'fear') {
+          const st = JSON.parse(one('SELECT state FROM campaigns WHERE id = ?', id)!.state as string);
+          run('UPDATE campaigns SET state = ? WHERE id = ?', JSON.stringify({ ...st, fear: Math.min(12, (Number(st.fear) || 0) + 1) }), id);
+          pushCampaign(id);
+        }
         return out;
       }
     }

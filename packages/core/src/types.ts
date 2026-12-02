@@ -134,6 +134,18 @@ export type Character = {
   notes: string;
   /** One entry per level gained (level 2 onward). Missing on characters made before level-up existed. */
   levelUps?: LevelUp[];
+  /** Hidden, Restrained, Vulnerable or custom conditions. */
+  conditions?: string[];
+  /** Crossed-out Hope slots from Avoid Death. */
+  scars?: number;
+  unconscious?: boolean;
+  dead?: boolean;
+  /** Domain cards in the loadout (max 5); the rest of your cards are in the vault. */
+  loadoutIds?: string[];
+  /** Druid: the beastform you're in, if any. */
+  beastformId?: string | null;
+  /** Beastbound Ranger companion. */
+  companion?: import('./play.ts').Companion;
 };
 
 export type Advancement =

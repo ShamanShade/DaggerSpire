@@ -3,7 +3,8 @@ import { rollDice, rollDuality } from '@daggerspire/core';
 import { api, type RollEntry } from './api';
 import { C, P, s } from './ui';
 
-export type RollRequest = { label: string; who?: string; modifier?: number; advantage?: -1 | 0 | 1; expression?: string };
+/** action: an action roll, so a result with Fear gives the GM a Fear. */
+export type RollRequest = { label: string; who?: string; modifier?: number; advantage?: -1 | 0 | 1; expression?: string; action?: boolean };
 
 /** Rolls on the server when in a campaign (everyone sees it), otherwise locally. */
 export async function roll(req: RollRequest, campaignId?: number | null): Promise<RollEntry> {

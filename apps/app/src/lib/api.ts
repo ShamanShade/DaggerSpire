@@ -35,13 +35,15 @@ export const setToken = (t: string | null) => {
   return tokenStore.set(t);
 };
 
-export async function api<T = any>(method: string, path: string, body?: unknown): Promise<T> {
+/** keepalive: lets a save finish while the page is closing (web). */
+export async function api<T = any>(method: string, path: string, body?: unknown, opts?: { keepalive?: boolean }): Promise<T> {
   if (LOCAL) return localApi(method, path, body);
   if (CLOUD) return cloudApi(method, path, body);
   const res = await fetch(API_URL + path, {
     method,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
+    keepalive: opts?.keepalive,
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(json.error ?? `Request failed (${res.status})`);
@@ -50,11 +52,25 @@ export async function api<T = any>(method: string, path: string, body?: unknown)
 
 export type User = { id: number | string; email: string; name: string };
 export type Doc<T = Character> = { id: number; kind: 'character' | 'homebrew'; ownerId: number | string; campaignId: number | null; data: T; updated: number };
-export type CampaignState = { fear: number; notes: string; [k: string]: unknown };
+export type CampaignState = { fear: number; notes: string; rest?: { kind: "short" | "long"; at: number }; [k: string]: unknown };
 export type Campaign = { id: number; name: string; gmId: number | string; joinCode: string; role?: 'gm' | 'player'; state: CampaignState; secret?: { notes?: string; [k: string]: unknown } };
 export type Member = { id: number | string; name: string; role: 'gm' | 'player' };
 export type RollEntry = { id: number; userId: number | string; who: string; label: string; created: number; roll: import('@daggerspire/core').DualityRoll | import('@daggerspire/core').DiceRoll };
 export type Table = { campaign: Campaign; members: Member[]; docs: Doc[]; rolls: RollEntry[] };
+
+/** Runs `flush` when the screen closes or the page is hidden (tab closed, reload, app backgrounded on web). */
+export function useFlushOnLeave(flush: () => void) {
+  const ref = useRef(flush);
+  ref.current = flush;
+  useEffect(() => {
+    const h = () => ref.current();
+    if (Platform.OS === 'web') window.addEventListener('pagehide', h);
+    return () => {
+      if (Platform.OS === 'web') window.removeEventListener('pagehide', h);
+      ref.current();
+    };
+  }, []);
+}
 
 /** Loads a campaign and keeps it live over a websocket. Reconnects with backoff. */
 export function useCampaign(id: number | null | undefined) {

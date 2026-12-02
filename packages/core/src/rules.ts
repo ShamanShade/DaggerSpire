@@ -1,6 +1,7 @@
 import { SRD } from './srd.ts';
 import { TRAITS, type Character, type Srd, type TraitId } from './types.ts';
 import { progression, tierFor } from './levelup.ts';
+import { beastformStats, loadout } from './play.ts';
 
 export const TRAIT_ARRAY = [2, 1, 1, 0, 0, -1];
 export const START_STRESS = 6;
@@ -50,7 +51,15 @@ export function derive(c: Character, data: Srd = SRD) {
   const l = lookup(c, data);
   const p = progression(c);
   const mods = equipmentMods([l.armor?.feature?.text, l.primary?.feature?.text, l.secondary?.feature?.text]);
-  const traits = Object.fromEntries(TRAITS.map((t) => [t, c.traits[t] + p.traitBonus[t] + (mods[t] ?? 0)])) as Record<TraitId, number>;
+  const hpMax = Math.min(12, (l.cls?.hp ?? 0) + p.hp);
+  // Marking your last Hit Point drops you out of Beastform.
+  const beastform = c.beastformId && c.hpMarked < hpMax ? byId(data.beastforms, c.beastformId) : undefined;
+  const form = beastform ? beastformStats(beastform) : null;
+  const traits = Object.fromEntries(
+    TRAITS.map((t) => [t, c.traits[t] + p.traitBonus[t] + (mods[t] ?? 0) + (form?.trait?.trait === t ? form.trait.bonus : 0)]),
+  ) as Record<TraitId, number>;
+  const cards = p.cardIds.map((id) => byId(data.abilities, id)).filter((x) => !!x);
+  const split = loadout(c, cards.map((k) => k.id));
   const proficiency = p.proficiency;
   const subclassFeatures = l.subclass ? [...l.subclass.foundation, ...(p.subclassRank >= 1 ? l.subclass.specialization : []), ...(p.subclassRank >= 2 ? l.subclass.mastery : [])] : [];
   const multiclass = p.multiclass && {
@@ -60,17 +69,21 @@ export function derive(c: Character, data: Srd = SRD) {
   };
   return {
     ...l,
-    cards: p.cardIds.map((id) => byId(data.abilities, id)).filter((x) => !!x),
+    cards,
+    loadout: cards.filter((k) => split.loadout.includes(k.id)),
+    vault: cards.filter((k) => split.vault.includes(k.id)),
+    beastform,
+    form,
     experiences: p.experiences,
     subclassRank: p.subclassRank,
     subclassFeatures,
     multiclass,
     traits,
     proficiency,
-    evasion: (l.cls?.evasion ?? 0) + p.evasion + (mods.evasion ?? 0),
-    hpMax: Math.min(12, (l.cls?.hp ?? 0) + p.hp),
+    evasion: (l.cls?.evasion ?? 0) + p.evasion + (mods.evasion ?? 0) + (form?.evasion ?? 0),
+    hpMax,
     stressMax: Math.min(12, START_STRESS + p.stress),
-    hopeMax: MAX_HOPE,
+    hopeMax: Math.max(0, MAX_HOPE - (c.scars ?? 0) + (c.companion?.upgrades.filter((u) => u === 'light').length ?? 0)),
     armorScore: Math.max(0, (l.armor?.score ?? 0) + (mods.armorScore ?? 0)),
     thresholds: l.armor ? { major: l.armor.thresholds[0] + c.level, severe: l.armor.thresholds[1] + c.level } : { major: c.level, severe: c.level * 2 },
     tier: tierFor(c.level),
@@ -204,8 +217,10 @@ export function adversaryAttack(a: { attack: { bonus: string; damage: string } }
 
 /** Encounter kept in campaign state: everything the GM runs on the field. */
 export type Encounter = {
-  adversaries: { key: string; adversaryId: string; label: string; hpMarked: number; stressMarked: number; notes: string }[];
+  adversaries: { key: string; adversaryId: string; label: string; hpMarked: number; stressMarked: number; notes: string; conditions?: string[] }[];
   environmentId: string | null;
   countdowns: { key: string; name: string; value: number; max: number }[];
+  /** Battle Point adjustments the GM chose (the automatic ones are worked out). */
+  bp?: import('./play.ts').BpAdjustment[];
 };
 export const emptyEncounter = (): Encounter => ({ adversaries: [], environmentId: null, countdowns: [] });

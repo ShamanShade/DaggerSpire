@@ -16,12 +16,13 @@ A Daggerheart campaign, character, homebrew and live-play app for iOS, Android a
 - **Homebrew**: editor for ancestries, communities, classes, subclasses, domains, domain cards, weapons, armor, items, consumables, adversaries, environments and beastforms; share entries into a campaign so the table can use them.
 - **Session log**: GM-written recaps per session, readable by the whole table.
 - **Hope & Fear expansion** (SRD 2.0): Assassin, Brawler, Warlock and Witch with their 8 subclasses, the Dread domain, 6 ancestries, 6 communities, 6 transformations (taken at creation or mid-campaign), 135 adversaries, 28 environments and 263 weapons, armor, loot and consumables.
+- **Advanced player tools**: smart rolls (results update Hope/Stress, Fear goes to the GM; spend Hope on Experiences, Help an Ally, Tag Team, critical damage), short/long rest downtime moves, conditions, death moves with scars, domain card loadout/vault with recall costs, Druid beastforms, Beastbound Ranger companion.
+- **Advanced GM tools**: Battle Point budget in the encounter builder, adversary conditions, Fear spending with scene guidance, spotlight tracker, calling rests (GM Fear by the rules, long-term countdowns), campaign wiki with GM-only entries you reveal as handouts.
 - **Compendium**: every SRD class, subclass, ancestry, community, domain card, weapon, armor, item, consumable, adversary, environment and beastform, searchable and filterable by tier.
 
 ## Roadmap
 
-1. Beastform and Ranger companion trackers; domain card loadout/vault
-2. App store builds with EAS
+1. App store builds with EAS
 
 ## Hosting the server (accounts + live play on the website)
 
