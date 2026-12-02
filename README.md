@@ -1,5 +1,7 @@
 # DaggerSpire
 
+**Website:** https://shamanshade.github.io/DaggerSpire/ (solo mode: saved in your browser)
+
 A Daggerheart campaign, character, homebrew and live-play app for iOS, Android and the web, with a server so the GM and players share one table in real time.
 
 ## What works now (phase 1)
@@ -37,7 +39,9 @@ npm run server       # API on http://localhost:8787 (DB_PATH, PORT env vars)
 npm run web          # web app; or `npm run app` and scan the QR code with Expo Go
 ```
 
-To build the website: `npm --workspace @daggerspire/app run build:site`, then publish `apps/app/dist`. By default it is built for a claude.ai artifact (declare its `db` and `user` capabilities): campaigns, sheets and rolls live in the artifact's shared database, so everyone the page is shared with plays live. `SITE_MODE=local` builds a solo version that saves to the browser instead. In website mode GM-only rules and dice run in the page itself, so use the server for a table where that matters.
+Every push to `main` publishes the solo website to GitHub Pages (`.github/workflows/pages.yml`).
+
+To build the claude.ai website: `npm --workspace @daggerspire/app run build:site`, then publish `apps/app/dist`. By default it is built for a claude.ai artifact (declare its `db` and `user` capabilities): campaigns, sheets and rolls live in the artifact's shared database, so everyone the page is shared with plays live. `SITE_MODE=local` builds a solo version that saves to the browser instead. In website mode GM-only rules and dice run in the page itself, so use the server for a table where that matters.
 
 On a phone, the app talks to port 8787 on the computer running Expo. To point it somewhere else set `EXPO_PUBLIC_API_URL`.
 
