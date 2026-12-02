@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SRD, type Srd } from '@daggerspire/core';
+import { type Srd } from '@daggerspire/core';
+import { useContent } from '../../lib/content';
 import { KINDS, summary } from '../../lib/compendium';
 import { Card, Chip, Field, P, Row, Screen } from '../../lib/ui';
 
 export default function Compendium() {
+  const data = useContent();
   const params = useLocalSearchParams<{ kind?: string }>();
   const [kind, setKind] = useState<keyof Srd>((params.kind as keyof Srd) ?? 'classes');
   const [q, setQ] = useState('');
   const [tier, setTier] = useState<number | null>(null);
-  const list = (SRD[kind] as any[]).filter((x) => (!q || JSON.stringify(x).toLowerCase().includes(q.toLowerCase())) && (tier === null || x.tier === tier));
-  const hasTier = 'tier' in (SRD[kind][0] as object);
+  const list = (data[kind] as any[]).filter((x) => (!q || JSON.stringify(x).toLowerCase().includes(q.toLowerCase())) && (tier === null || x.tier === tier));
+  const hasTier = 'tier' in (data[kind][0] as object);
 
   return (
     <Screen>
@@ -30,7 +32,10 @@ export default function Compendium() {
       <P dim style={{ marginBottom: 8 }}>{list.length} entries</P>
       {list.map((x) => (
         <Card key={x.id} onPress={() => router.push(`/compendium/${kind}/${x.id}`)}>
-          <P style={{ fontWeight: '700' }}>{x.name}</P>
+          <P style={{ fontWeight: '700' }}>
+            {x.name}
+            {x.homebrew ? ' · homebrew' : ''}
+          </P>
           <P dim>{summary(kind, x)}</P>
         </Card>
       ))}

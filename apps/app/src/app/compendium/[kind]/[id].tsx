@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { SRD, type Srd } from '@daggerspire/core';
+import { type Srd } from '@daggerspire/core';
+import { useContent } from '../../../lib/content';
 import { Card, H1, Md, P, Screen } from '../../../lib/ui';
 import { summary } from '../../../lib/compendium';
 
@@ -12,8 +13,9 @@ function toMd(kind: keyof Srd, x: any): string {
 }
 
 export default function Entry() {
+  const data = useContent();
   const { kind, id } = useLocalSearchParams<{ kind: keyof Srd; id: string }>();
-  const x = (SRD[kind] as any[] | undefined)?.find((e) => e.id === id);
+  const x = (data[kind] as any[] | undefined)?.find((e) => e.id === id);
   if (!x) return <Screen><P>Not found.</P></Screen>;
   return (
     <Screen>

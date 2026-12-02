@@ -1,6 +1,6 @@
 # DaggerSpire
 
-**Website:** https://shamanshade.github.io/DaggerSpire/ (solo mode: saved in your browser)
+**Website:** https://shamanshade.github.io/DaggerSpire/
 
 A Daggerheart campaign, character, homebrew and live-play app for iOS, Android and the web, with a server so the GM and players share one table in real time.
 
@@ -12,14 +12,30 @@ A Daggerheart campaign, character, homebrew and live-play app for iOS, Android a
 - **Character sheet**: Evasion, armor, thresholds and proficiency calculated from your gear; tap-to-mark HP, Stress, Armor and Hope; trait, attack and damage rolls; features and domain cards; inventory and gold; notes. GMs can mark damage on sheets in their campaign.
 - **Live table**: party overview, Fear tracker (GM), shared duality and dice rolls (rolled on the server so nobody can fake them), table notes and GM-only notes.
 - **Encounters (GM)**: put SRD adversaries on the field with HP/Stress tracking and attack/damage rolls, set an environment with its features, run countdowns; players see the field live without GM-only stats.
+- **Level-up**: levels 2–10 with tier achievements, advancement slots per tier (traits, HP, Stress, Experiences, Evasion, domain cards, subclass upgrades, Proficiency, multiclassing) and a new domain card each level.
+- **Homebrew**: editor for ancestries, communities, classes, subclasses, domains, domain cards, weapons, armor, items, consumables, adversaries, environments and beastforms; share entries into a campaign so the table can use them.
+- **Session log**: GM-written recaps per session, readable by the whole table.
 - **Compendium**: every SRD class, subclass, ancestry, community, domain card, weapon, armor, item, consumable, adversary, environment and beastform, searchable and filterable by tier.
 
 ## Roadmap
 
-1. Session log
-2. Level-up (tier options, proficiency, new domain cards, multiclassing) and beastforms / companions
-3. Homebrew editor (classes, subclasses, ancestries, communities, domain cards, gear, adversaries) shared into campaigns; the server and the `withHomebrew()` rules helper are already in place
-4. App store builds with EAS, server hosting
+1. Beastform and Ranger companion trackers; domain card loadout/vault
+2. App store builds with EAS
+
+## Hosting the server (accounts + live play on the website)
+
+The server is one small Node process with a SQLite file. `Dockerfile` builds it for any container host; keep `/data` on a persistent volume.
+
+Fly.io example:
+
+```bash
+fly launch --no-deploy --name daggerspire-api   # uses the Dockerfile
+fly volumes create data --size 1
+# in fly.toml: [mounts] source = "data", destination = "/data"; internal_port = 8787
+fly deploy
+```
+
+Then set the repo variable `API_URL` (Settings → Secrets and variables → Actions → Variables) to the server's https address and re-run the "Deploy website" workflow. The website then has sign-up, sign-in and live campaigns.
 
 ## Layout
 

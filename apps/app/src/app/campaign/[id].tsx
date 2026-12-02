@@ -2,15 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { derive, emptyEncounter, type Encounter } from '@daggerspire/core';
+import { useContent } from '../../lib/content';
 import { api, LOCAL, useCampaign, type Campaign } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { EncounterPanel } from '../../lib/encounter';
 import { roll, RollView } from '../../lib/roll';
+import { SessionLog, type Session } from '../../lib/sessions';
 import { Button, C, Card, Chip, Field, H1, H2, Md, P, Row, Screen, Slots, Stepper } from '../../lib/ui';
 
 export default function Table() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
+  const data = useContent();
   const { table, setTable, error, live } = useCampaign(Number(id));
   const [mod, setMod] = useState('0');
   const [adv, setAdv] = useState<-1 | 0 | 1>(0);
@@ -80,7 +83,7 @@ export default function Table() {
       <H2>Party</H2>
       {characters.length === 0 && <P dim>No characters yet. Open a character and add it to this campaign.</P>}
       {characters.map((doc) => {
-        const d = derive(doc.data);
+        const d = derive(doc.data, data);
         return (
           <Card key={doc.id} onPress={() => router.push(`/character/${doc.id}`)}>
             <P style={{ fontWeight: '700' }}>
@@ -97,6 +100,7 @@ export default function Table() {
       <EncounterPanel
         encounter={(campaign.state.encounter as Encounter | undefined) ?? emptyEncounter()}
         isGm={isGm}
+        data={data}
         onChange={(encounter) => save({ state: { encounter } })}
         onRoll={(req) => doRoll(req)}
       />
@@ -126,6 +130,8 @@ export default function Table() {
       {rolls.slice(0, 15).map((r) => (
         <RollView key={r.id} entry={r} />
       ))}
+
+      <SessionLog sessions={(campaign.state.sessions as Session[] | undefined) ?? []} isGm={isGm} onChange={(sessions) => save({ state: { sessions } })} />
 
       <H2>Notes</H2>
       {isGm && notes ? (

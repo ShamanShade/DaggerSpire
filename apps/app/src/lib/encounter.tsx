@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { SRD, adversaryAttack, type Encounter } from '@daggerspire/core';
+import { adversaryAttack, type Encounter, type Srd } from '@daggerspire/core';
 import { Button, C, Card, Chip, Collapsible, Field, H2, Md, P, Row, Slots, Stepper } from './ui';
 
 const key = () => Math.random().toString(36).slice(2, 10);
@@ -34,17 +34,19 @@ function Picker<T extends { id: string; name: string; tier: number; type: string
 export function EncounterPanel({
   encounter: enc,
   isGm,
+  data,
   onChange,
   onRoll,
 }: {
   encounter: Encounter;
   isGm: boolean;
+  data: Srd;
   onChange: (e: Encounter) => void;
   onRoll: (req: { label: string; expression: string }) => void;
 }) {
   const [adding, setAdding] = useState<'adversary' | 'environment' | null>(null);
   const [cd, setCd] = useState({ name: '', max: '6' });
-  const env = byId(SRD.environments, enc.environmentId);
+  const env = byId(data.environments, enc.environmentId);
   const set = (patch: Partial<Encounter>) => onChange({ ...enc, ...patch });
   const setAdv = (k: string, patch: Partial<Encounter['adversaries'][number]>) => set({ adversaries: enc.adversaries.map((a) => (a.key === k ? { ...a, ...patch } : a)) });
 
@@ -83,7 +85,7 @@ export function EncounterPanel({
 
       {/* Adversaries */}
       {enc.adversaries.map((a) => {
-        const def = byId(SRD.adversaries, a.adversaryId);
+        const def = byId(data.adversaries, a.adversaryId);
         if (!def) return null;
         const dice = adversaryAttack(def);
         const down = a.hpMarked >= def.hp;
@@ -159,7 +161,7 @@ export function EncounterPanel({
           {adding === 'adversary' && (
             <Picker
               label="Add adversary"
-              items={SRD.adversaries}
+              items={data.adversaries}
               onPick={(d) => {
                 const n = enc.adversaries.filter((a) => a.adversaryId === d.id).length + 1;
                 set({ adversaries: [...enc.adversaries, { key: key(), adversaryId: d.id, label: n > 1 ? `${d.name} ${n}` : d.name, hpMarked: 0, stressMarked: 0, notes: '' }] });
@@ -169,7 +171,7 @@ export function EncounterPanel({
           {adding === 'environment' && (
             <Picker
               label="Environment"
-              items={SRD.environments}
+              items={data.environments}
               onPick={(e) => {
                 set({ environmentId: e.id });
                 setAdding(null);

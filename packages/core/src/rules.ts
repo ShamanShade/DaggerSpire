@@ -1,5 +1,6 @@
 import { SRD } from './srd.ts';
 import { TRAITS, type Character, type Srd, type TraitId } from './types.ts';
+import { progression, tierFor } from './levelup.ts';
 
 export const TRAIT_ARRAY = [2, 1, 1, 0, 0, -1];
 export const START_STRESS = 6;
@@ -46,16 +47,28 @@ export function equipmentMods(texts: (string | undefined)[]) {
 
 export function derive(c: Character, data: Srd = SRD) {
   const l = lookup(c, data);
+  const p = progression(c);
   const mods = equipmentMods([l.armor?.feature?.text, l.primary?.feature?.text, l.secondary?.feature?.text]);
-  const traits = Object.fromEntries(TRAITS.map((t) => [t, c.traits[t] + (mods[t] ?? 0)])) as Record<TraitId, number>;
-  const proficiency = proficiencyFor(c.level);
+  const traits = Object.fromEntries(TRAITS.map((t) => [t, c.traits[t] + p.traitBonus[t] + (mods[t] ?? 0)])) as Record<TraitId, number>;
+  const proficiency = p.proficiency;
+  const subclassFeatures = l.subclass ? [...l.subclass.foundation, ...(p.subclassRank >= 1 ? l.subclass.specialization : []), ...(p.subclassRank >= 2 ? l.subclass.mastery : [])] : [];
+  const multiclass = p.multiclass && {
+    ...p.multiclass,
+    cls: byId(data.classes, p.multiclass.classId),
+    subclass: byId(data.subclasses, p.multiclass.subclassId),
+  };
   return {
     ...l,
+    cards: p.cardIds.map((id) => byId(data.abilities, id)).filter((x) => !!x),
+    experiences: p.experiences,
+    subclassRank: p.subclassRank,
+    subclassFeatures,
+    multiclass,
     traits,
     proficiency,
-    evasion: (l.cls?.evasion ?? 0) + (mods.evasion ?? 0),
-    hpMax: l.cls?.hp ?? 0,
-    stressMax: START_STRESS,
+    evasion: (l.cls?.evasion ?? 0) + p.evasion + (mods.evasion ?? 0),
+    hpMax: Math.min(12, (l.cls?.hp ?? 0) + p.hp),
+    stressMax: Math.min(12, START_STRESS + p.stress),
     hopeMax: MAX_HOPE,
     armorScore: Math.max(0, (l.armor?.score ?? 0) + (mods.armorScore ?? 0)),
     thresholds: l.armor ? { major: l.armor.thresholds[0] + c.level, severe: l.armor.thresholds[1] + c.level } : { major: c.level, severe: c.level * 2 },
@@ -64,9 +77,6 @@ export function derive(c: Character, data: Srd = SRD) {
   };
 }
 
-// shortcut: proficiency/tier follow the default level track; level-up choices that add proficiency come with the level-up screen.
-export const tierFor = (level: number) => (level <= 1 ? 1 : level <= 4 ? 2 : level <= 7 ? 3 : 4);
-export const proficiencyFor = (level: number) => tierFor(level);
 
 export function newCharacter(): Character {
   return {

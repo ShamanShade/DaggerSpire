@@ -1,0 +1,6 @@
+**/node_modules
+apps/app/*
+!apps/app/package.json
+**/dist
+**/*.db*
+.git

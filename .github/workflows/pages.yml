@@ -1,5 +1,7 @@
-# Builds the web app (solo mode: saved in each visitor's browser) and publishes it to GitHub Pages.
+# Builds the web app and publishes it to GitHub Pages.
 # One-time setup: repo Settings → Pages → Build and deployment → Source: "GitHub Actions".
+# Accounts + live play: set repo variable API_URL (Settings → Secrets and variables → Actions → Variables)
+# to your hosted server, e.g. https://daggerspire-api.fly.dev. Without it the site runs solo (saved in the browser).
 name: Deploy website
 
 on:
@@ -30,7 +32,7 @@ jobs:
       - name: Build website
         working-directory: apps/app
         env:
-          EXPO_PUBLIC_API_URL: local
+          EXPO_PUBLIC_API_URL: ${{ vars.API_URL || 'local' }}
           BASE_URL: /${{ github.event.repository.name }}
         run: |
           npx expo export --platform web --output-dir dist

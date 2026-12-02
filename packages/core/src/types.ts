@@ -125,6 +125,31 @@ export type Character = {
   background: { question: string; answer: string }[];
   connections: string;
   notes: string;
+  /** One entry per level gained (level 2 onward). Missing on characters made before level-up existed. */
+  levelUps?: LevelUp[];
+};
+
+export type Advancement =
+  | { kind: 'traits'; traits: [TraitId, TraitId] }
+  | { kind: 'hp' }
+  | { kind: 'stress' }
+  | { kind: 'experiences'; names: [string, string] }
+  | { kind: 'domainCard'; cardId: string }
+  | { kind: 'evasion' }
+  | { kind: 'subclass' }
+  /** Takes both advancement picks. */
+  | { kind: 'proficiency' }
+  /** Takes both advancement picks. */
+  | { kind: 'multiclass'; classId: string; domain: string; subclassId: string };
+
+export type LevelUp = {
+  level: number;
+  /** Experience gained from the tier achievement at levels 2, 5 and 8. */
+  newExperience?: string;
+  /** Two picks, or one pick that costs both (proficiency, multiclass). */
+  advancements: Advancement[];
+  /** The domain card every level-up grants. */
+  domainCardId: string;
 };
 
 /** Homebrew uses the same shapes as SRD content, keyed by collection. */

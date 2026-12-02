@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
-import { SRD, TRAITS, derive, isComplete, newCharacter, validateCreation, type Character, type TraitId } from '@daggerspire/core';
+import { TRAITS, derive, isComplete, newCharacter, validateCreation, type Character, type TraitId } from '@daggerspire/core';
+import { useContent } from '../../lib/content';
 import { api, type Campaign } from '../../lib/api';
 import { Button, C, Card, Chip, Field, H1, H2, Md, P, Row, Screen } from '../../lib/ui';
 
@@ -19,6 +20,7 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
 export default function Builder() {
+  const data = useContent();
   const [c, setC] = useState<Character>(newCharacter);
   const [step, setStep] = useState(0);
   const [potion, setPotion] = useState('Minor Health Potion');
@@ -32,8 +34,8 @@ export default function Builder() {
     api<Campaign[]>('GET', '/api/campaigns').then(setCampaigns, () => {});
   }, []);
 
-  const errors = validateCreation(c);
-  const d = derive(c);
+  const errors = validateCreation(c, data);
+  const d = derive(c, data);
   const cls = d.cls;
   const stepErrors = (errors as Record<string, string[]>)[STEPS[step].key] ?? [];
 
@@ -58,7 +60,7 @@ export default function Builder() {
 
       {step === 0 && (
         <>
-          {SRD.classes.map((k) => (
+          {data.classes.map((k) => (
             <Card key={k.id} selected={c.classId === k.id} onPress={() => set({ classId: k.id, subclassId: '', domainCardIds: [] })}>
               <P style={{ fontWeight: '700' }}>{k.name}</P>
               <P dim>
@@ -73,7 +75,7 @@ export default function Builder() {
               {cls.hopeFeature && <Md text={`**_Hope feature — ${cls.hopeFeature.name}:_** ${cls.hopeFeature.text}`} />}
               {cls.classFeaturesText && <Md text={cls.classFeaturesText} />}
               <H2>Subclass</H2>
-              {SRD.subclasses
+              {data.subclasses
                 .filter((sc) => sc.classId === cls.id)
                 .map((sc) => (
                   <Card key={sc.id} selected={c.subclassId === sc.id} onPress={() => set({ subclassId: sc.id })}>
@@ -94,7 +96,7 @@ export default function Builder() {
         <>
           <H2>Ancestry</H2>
           <Row style={{ flexWrap: 'wrap', gap: 6 }}>
-            {SRD.ancestries.map((a) => (
+            {data.ancestries.map((a) => (
               <Chip key={a.id} label={a.name} selected={c.ancestryId === a.id} onPress={() => set({ ancestryId: a.id, mixedAncestryId: undefined })} />
             ))}
           </Row>
@@ -108,7 +110,7 @@ export default function Builder() {
           )}
           <P dim>Mixed ancestry (optional): keep the first feature above and take the second feature from:</P>
           <Row style={{ flexWrap: 'wrap', gap: 6, marginVertical: 6 }}>
-            {SRD.ancestries
+            {data.ancestries
               .filter((a) => a.id !== c.ancestryId)
               .map((a) => (
                 <Chip key={a.id} label={a.name} selected={c.mixedAncestryId === a.id} onPress={() => set({ mixedAncestryId: c.mixedAncestryId === a.id ? undefined : a.id })} />
@@ -117,7 +119,7 @@ export default function Builder() {
           {d.mixedAncestry && <Md text={`Replaces ${d.ancestry?.features[1]?.name ?? 'the second feature'} with **_${d.mixedAncestry.features[1].name}:_** ${d.mixedAncestry.features[1].text}`} />}
           <H2>Community</H2>
           <Row style={{ flexWrap: 'wrap', gap: 6 }}>
-            {SRD.communities.map((a) => (
+            {data.communities.map((a) => (
               <Chip key={a.id} label={a.name} selected={c.communityId === a.id} onPress={() => set({ communityId: a.id })} />
             ))}
           </Row>
@@ -150,10 +152,10 @@ export default function Builder() {
         <>
           <P dim>
             A two-handed primary weapon, or a one-handed primary plus an optional one-handed secondary. Proficiency at level 1 is 1.
-            {cls ? ` Suggested: ${cls.suggested.primary}${cls.suggested.secondary ? ` + ${cls.suggested.secondary}` : ''}, ${cls.suggested.armor}.` : ''}
+            {cls?.suggested.primary ? ` Suggested: ${cls.suggested.primary}${cls.suggested.secondary ? ` + ${cls.suggested.secondary}` : ''}, ${cls.suggested.armor}.` : ''}
           </P>
           <H2>Primary weapon</H2>
-          {SRD.weapons
+          {data.weapons
             .filter((w) => w.tier === 1 && w.category === 'Primary')
             .map((w) => (
               <Card key={w.id} selected={c.primaryWeaponId === w.id} onPress={() => set({ primaryWeaponId: w.id, ...(w.burden === 'Two-Handed' ? { secondaryWeaponId: undefined } : {}) })}>
@@ -167,7 +169,7 @@ export default function Builder() {
           {d.primary?.burden !== 'Two-Handed' && (
             <>
               <H2>Secondary weapon (optional)</H2>
-              {SRD.weapons
+              {data.weapons
                 .filter((w) => w.tier === 1 && w.category === 'Secondary')
                 .map((w) => (
                   <Card key={w.id} selected={c.secondaryWeaponId === w.id} onPress={() => set({ secondaryWeaponId: c.secondaryWeaponId === w.id ? undefined : w.id })}>
@@ -181,7 +183,7 @@ export default function Builder() {
             </>
           )}
           <H2>Armor</H2>
-          {SRD.armor
+          {data.armor
             .filter((a) => a.tier === 1)
             .map((a) => (
               <Card key={a.id} selected={c.armorId === a.id} onPress={() => set({ armorId: a.id })}>
@@ -247,7 +249,7 @@ export default function Builder() {
       {step === 6 && (
         <>
           <P dim>Choose two level 1 cards from {cls ? cls.domains.map(cap).join(' and ') : 'your class domains'}.</P>
-          {SRD.abilities
+          {data.abilities
             .filter((a) => a.level === 1 && cls?.domains.includes(a.domain))
             .map((a) => {
               const selected = c.domainCardIds.includes(a.id);

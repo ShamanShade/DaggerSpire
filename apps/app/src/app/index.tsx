@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { Redirect, router, useFocusEffect } from 'expo-router';
-import { SRD } from '@daggerspire/core';
+import { useContent } from '../lib/content';
 import { api, LOCAL, NO_LOGIN, type Campaign, type Doc } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Button, C, Card, Field, H1, H2, P, Row, Screen } from '../lib/ui';
@@ -10,6 +10,7 @@ const nameOf = (list: { id: string; name: string }[], id: string) => list.find((
 
 export default function Home() {
   const { user, ready, signOut } = useAuth();
+  const data = useContent();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [docs, setDocs] = useState<Doc[]>([]);
   const [newName, setNewName] = useState('');
@@ -63,7 +64,7 @@ export default function Home() {
         <Card key={d.id} onPress={() => router.push(`/character/${d.id}`)}>
           <P style={{ fontWeight: '700' }}>{d.data.name || 'Unnamed'}</P>
           <P dim>
-            Level {d.data.level} {nameOf(SRD.ancestries, d.data.ancestryId)} {nameOf(SRD.classes, d.data.classId)}
+            Level {d.data.level} {nameOf(data.ancestries, d.data.ancestryId)} {nameOf(data.classes, d.data.classId)}
             {d.campaignId ? ` · ${campaigns.find((c) => c.id === d.campaignId)?.name ?? 'in a campaign'}` : ''}
           </P>
         </Card>
@@ -71,6 +72,7 @@ export default function Home() {
       <Row style={{ gap: 10, flexWrap: 'wrap' }}>
         <Button title="Build a character" onPress={() => router.push('/character/new')} />
         <Button kind="ghost" title="Compendium" onPress={() => router.push('/compendium')} />
+        <Button kind="ghost" title="Homebrew" onPress={() => router.push('/homebrew')} />
       </Row>
     </Screen>
   );

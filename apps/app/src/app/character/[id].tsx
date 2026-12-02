@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { TRAITS, derive, type Character } from '@daggerspire/core';
+import { useContent } from '../../lib/content';
 import { api, useCampaign, type Campaign, type Doc, type RollEntry } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { roll, RollView, type RollRequest } from '../../lib/roll';
@@ -13,6 +14,7 @@ const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 export default function Sheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
+  const data = useContent();
   const [doc, setDoc] = useState<Doc | null>(null);
   const [error, setError] = useState('');
   const [lastRoll, setLastRoll] = useState<RollEntry | null>(null);
@@ -23,10 +25,12 @@ export default function Sheet() {
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { table } = useCampaign(doc?.campaignId);
 
-  useEffect(() => {
-    api<Doc>('GET', `/api/docs/${id}`).then(setDoc, (e) => setError(e.message));
-    api<Campaign[]>('GET', '/api/campaigns').then(setCampaigns, () => {});
-  }, [id]);
+  useFocusEffect(
+    useCallback(() => {
+      api<Doc>('GET', `/api/docs/${id}`).then(setDoc, (e) => setError(e.message));
+      api<Campaign[]>('GET', '/api/campaigns').then(setCampaigns, () => {});
+    }, [id]),
+  );
 
   // Live: take GM edits (e.g. damage) unless we have an unsaved local change.
   const live = table?.docs.find((d) => d.id === Number(id));
@@ -38,7 +42,7 @@ export default function Sheet() {
   if (!doc) return <ActivityIndicator style={{ flex: 1, backgroundColor: C.bg }} color={C.hope} />;
 
   const c = doc.data;
-  const d = derive(c);
+  const d = derive(c, data);
   const canEdit = doc.ownerId === user?.id || table?.campaign.role === 'gm';
 
   const update = (patch: Partial<Character>) => {
@@ -68,6 +72,11 @@ export default function Sheet() {
         Level {c.level} · {d.ancestry?.name}
         {d.mixedAncestry ? `/${d.mixedAncestry.name}` : ''} {d.community?.name} · {d.cls?.name} ({d.subclass?.name}){c.pronouns ? ` · ${c.pronouns}` : ''}
       </P>
+      {doc.ownerId === user?.id && c.level < 10 && (
+        <View style={{ marginTop: 8, alignSelf: 'flex-start' }}>
+          <Button small title={`Level up to ${c.level + 1}`} onPress={() => router.push(`/character/level/${doc.id}`)} />
+        </View>
+      )}
 
       <Row style={{ gap: 8, flexWrap: 'wrap', marginVertical: 12 }}>
         {[
@@ -107,7 +116,7 @@ export default function Sheet() {
           </Pressable>
         ))}
       </Row>
-      {c.experiences.map((e) => (
+      {d.experiences.map((e) => (
         <P key={e.name} dim style={{ marginTop: 6 }}>
           Experience: {e.name} {fmt(e.bonus)} (spend a Hope to add it)
         </P>
@@ -149,9 +158,16 @@ export default function Sheet() {
         </Collapsible>
       )}
       {d.subclass && (
-        <Collapsible title={`${d.subclass.name} (foundation)`}>
+        <Collapsible title={`${d.subclass.name} (${['foundation', 'specialization', 'mastery'][d.subclassRank]})`}>
           {d.subclass.spellcastTrait && <P dim>Spellcast trait: {cap(d.subclass.spellcastTrait)}</P>}
-          {d.subclass.foundation.map((f) => <Md key={f.name} text={`**_${f.name}:_** ${f.text}`} />)}
+          {d.subclassFeatures.map((f) => <Md key={f.name} text={`**_${f.name}:_** ${f.text}`} />)}
+        </Collapsible>
+      )}
+      {d.multiclass?.cls && (
+        <Collapsible title={`Multiclass: ${d.multiclass.cls.name} (${cap(d.multiclass.domain)})`}>
+          <Md text={d.multiclass.cls.classFeaturesText ?? ''} />
+          {d.multiclass.subclass && <P style={{ fontWeight: '700', marginTop: 6 }}>{d.multiclass.subclass.name} foundation</P>}
+          {d.multiclass.subclass?.foundation.map((f) => <Md key={f.name} text={`**_${f.name}:_** ${f.text}`} />)}
         </Collapsible>
       )}
       <Collapsible title="Heritage">
