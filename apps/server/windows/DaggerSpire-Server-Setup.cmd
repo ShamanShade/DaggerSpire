@@ -72,10 +72,22 @@ try {
 
   # ---------------------------------------------------------------- 3. Run in the background, now and at sign-in
   Step '3/5  Starting the server'
+  # Optional AI helper: an Anthropic API key, kept in your data folder and readable only by your account.
+  $KeyFile = Join-Path $Data 'anthropic-key.txt'
+  if (-not (Test-Path $KeyFile)) {
+    Write-Host 'Optional: paste an Anthropic API key (from console.anthropic.com) to turn on the AI helper, or just press Enter to skip.' -ForegroundColor Cyan
+    $apiKey = (Read-Host 'Anthropic API key').Trim()
+    if ($apiKey) {
+      Set-Content -Path $KeyFile -Value $apiKey -Encoding ASCII
+      icacls $KeyFile /inheritance:r /grant:r "$($env:USERNAME):(R,W)" | Out-Null
+      Write-Host 'AI helper key saved.'
+    }
+  }
   @(
     "`$env:PORT = '$Port'",
     "`$env:HOST = '127.0.0.1'",  # only reachable through Tailscale, not your local network
     "`$env:DB_PATH = $(Quote (Join-Path $Data 'daggerspire.db'))",
+    "if (Test-Path $(Quote $KeyFile)) { `$env:ANTHROPIC_API_KEY = (Get-Content $(Quote $KeyFile) -Raw).Trim() }",
     "Set-Location $(Quote $App)",
     "node apps/server/src/index.ts *>> $(Quote (Join-Path $Data 'server.log'))"
   ) | Set-Content -Path $RunScript -Encoding UTF8
@@ -143,6 +155,7 @@ Good to know:
   - The server starts by itself when you sign in to Windows.
   - Run this file again any time to update DaggerSpire. Your data stays in:
     $Data
+  - AI helper: to add or change the API key later, delete anthropic-key.txt in that folder and run this file again.
 "@
   Start-Process "https://github.com/$Repo/settings/variables/actions/new"
 }

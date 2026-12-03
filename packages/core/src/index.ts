@@ -4,3 +4,4 @@ export * from './rules.ts';
 export * from './levelup.ts';
 export * from './homebrew.ts';
 export * from './play.ts';
+export * from './maps.ts';

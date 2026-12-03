@@ -72,6 +72,9 @@ export function createApp(dbPath = ':memory:') {
 
   // shortcut: in-memory login throttle, resets on restart; move to the DB if the server runs as several processes.
   const failures = new Map<string, { n: number; until: number }>();
+  // shortcut: in-memory AI quota per user, resets on restart.
+  const aiUse = new Map<number, number[]>();
+  const AI_PER_HOUR = 30;
 
   // ---------- realtime ----------
   type Sub = { ws: WebSocket; userId: number; campaignId: number };
@@ -167,6 +170,12 @@ export function createApp(dbPath = ':memory:') {
         broadcast(id, () => ({ type: 'deleted' }));
         return { ok: true };
       }
+      if (method === 'DELETE' && m[2]) {
+        if (r !== 'gm') throw new HttpError(403, 'Only the GM can clear the rolls.');
+        run('DELETE FROM rolls WHERE campaign_id = ?', id);
+        broadcast(id, () => ({ type: 'rollsCleared' }));
+        return { ok: true };
+      }
       if (method === 'POST' && m[2]) {
         const mod = Number(body.modifier ?? 0);
         const adv = Number(body.advantage ?? 0);
@@ -186,6 +195,26 @@ export function createApp(dbPath = ':memory:') {
         }
         return out;
       }
+    }
+
+    // AI helper: needs ANTHROPIC_API_KEY on this server; the key never leaves it.
+    if (method === 'POST' && path === '/api/ai') {
+      const u = need();
+      const key = process.env.ANTHROPIC_API_KEY;
+      if (!key) throw new HttpError(501, 'The AI helper is not set up on this server (no Anthropic API key).');
+      const prompt = str(body.prompt, 'prompt', 20000);
+      const now = Date.now();
+      const recent = (aiUse.get(u.id) ?? []).filter((t) => now - t < 3600_000);
+      if (recent.length >= AI_PER_HOUR) throw new HttpError(429, `AI helper limit reached (${AI_PER_HOUR} per hour). Try again later.`);
+      aiUse.set(u.id, [...recent, now]);
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: 2000, messages: [{ role: 'user', content: prompt }] }),
+      });
+      const out = (await res.json().catch(() => ({}))) as { content?: { type: string; text?: string }[]; error?: { message?: string } };
+      if (!res.ok) throw new HttpError(502, `AI request failed: ${out.error?.message ?? res.status}`);
+      return { text: (out.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join('') };
     }
 
     // Docs (characters, homebrew)

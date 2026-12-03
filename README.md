@@ -18,6 +18,7 @@ A Daggerheart campaign, character, homebrew and live-play app for iOS, Android a
 - **Hope & Fear expansion** (SRD 2.0): Assassin, Brawler, Warlock and Witch with their 8 subclasses, the Dread domain, 6 ancestries, 6 communities, 6 transformations (taken at creation or mid-campaign), 135 adversaries, 28 environments and 263 weapons, armor, loot and consumables.
 - **Advanced player tools**: smart rolls (results update Hope/Stress, Fear goes to the GM; spend Hope on Experiences, Help an Ally, Tag Team, critical damage), short/long rest downtime moves, conditions, death moves with scars, domain card loadout/vault with recall costs, Druid beastforms, Beastbound Ranger companion.
 - **Advanced GM tools**: Battle Point budget in the encounter builder, adversary conditions, Fear spending with scene guidance, spotlight tracker, calling rests (GM Fear by the rules, long-term countdowns), campaign wiki with GM-only entries you reveal as handouts.
+- **Campaign maker**: map builder (paint terrain, drag to draw, pins, fog of war you reveal live; one-tap wilderness and dungeon generators; players only receive the revealed part), AI helper (NPCs, locations, factions, plot hooks, session plans, encounters from the right-tier adversaries, loot, names; save results to the wiki), auto-built encounters that fill the Battle Point budget. Roll log shows the last 3 and the GM can clear it.
 - **Compendium**: every SRD class, subclass, ancestry, community, domain card, weapon, armor, item, consumable, adversary, environment and beastform, searchable and filterable by tier.
 
 ## Roadmap
@@ -25,6 +26,8 @@ A Daggerheart campaign, character, homebrew and live-play app for iOS, Android a
 1. App store builds with EAS
 
 ## Hosting the server (accounts + live play on the website)
+
+**AI helper:** on the claude.ai link it uses Claude on the viewer's own account. On your own server it needs `ANTHROPIC_API_KEY` (the Windows setup asks for it, optional); `ANTHROPIC_MODEL` overrides the model. Solo mode has no AI.
 
 **On your Windows PC:** download and double-click [`apps/server/windows/DaggerSpire-Server-Setup.cmd`](apps/server/windows/DaggerSpire-Server-Setup.cmd). It installs Node.js, runs the server in the background (and at every sign-in), and gives it a permanent https address with Tailscale Funnel (free account). It ends by showing that address: set it as the repo variable `API_URL` and re-run "Deploy website". Run the file again any time to update; data stays in `%LOCALAPPDATA%\DaggerSpire\data`.
 

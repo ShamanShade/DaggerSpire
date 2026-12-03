@@ -67,9 +67,35 @@ test('accounts, campaigns, sheets, rolls and live updates', async () => {
     assert.equal(view.campaign.state.fear, 4, 'GM set 3, then an action roll with Fear added 1');
     assert.equal(view.campaign.secret, undefined, 'players never see GM secrets');
 
+    assert.equal((await api('DELETE', `/api/campaigns/${camp.id}/rolls`, undefined, pl)).status, 403, 'players cannot clear rolls');
+    assert.equal((await api('DELETE', `/api/campaigns/${camp.id}/rolls`, undefined, gm)).status, 200);
+    assert.equal((await api('GET', `/api/campaigns/${camp.id}`, undefined, gm)).json.rolls.length, 0);
+    assert.equal((await api('POST', '/api/ai', { prompt: 'hi' }, gm)).status, 501, 'no key configured: clear message');
+    // With a key, the server calls Anthropic's Messages API (stubbed here) and returns the text.
+    const realFetch = globalThis.fetch;
+    let sent: any;
+    globalThis.fetch = (async (url: any, init?: any) => {
+      if (String(url).startsWith('https://api.anthropic.com/')) {
+        sent = { url: String(url), headers: init.headers, body: JSON.parse(init.body) };
+        return new Response(JSON.stringify({ content: [{ type: 'text', text: '## Captain Vex' }] }), { status: 200 });
+      }
+      return realFetch(url, init);
+    }) as typeof fetch;
+    process.env.ANTHROPIC_API_KEY = 'test-key';
+    try {
+      const ai = await api('POST', '/api/ai', { prompt: 'Make an NPC' }, gm);
+      assert.equal(ai.json.text, '## Captain Vex');
+      assert.equal(sent.url, 'https://api.anthropic.com/v1/messages');
+      assert.equal(sent.headers['x-api-key'], 'test-key');
+      assert.equal(sent.body.messages[0].content, 'Make an NPC');
+    } finally {
+      delete process.env.ANTHROPIC_API_KEY;
+      globalThis.fetch = realFetch;
+    }
+
     await new Promise((r) => setTimeout(r, 50));
     const types = events.map((e) => e.type);
-    assert.ok(types.includes('doc') && types.includes('campaign') && types.includes('roll'), types.join());
+    assert.ok(types.includes('doc') && types.includes('campaign') && types.includes('roll') && types.includes('rollsCleared'), types.join());
     assert.equal(events.find((e) => e.type === 'campaign').campaign.secret, undefined);
     ws.close();
   } finally {

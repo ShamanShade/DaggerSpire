@@ -73,6 +73,12 @@ export async function cloudApi(method: string, path: string, body: any = {}): Pr
   if ((m = path.match(/^\/api\/campaigns\/(\d+)(\/rolls)?$/))) {
     const c = await getCampaign(Number(m[1]));
     const isGm = c.gmId === me;
+    if (m[2] && method === 'DELETE') {
+      if (!isGm) fail('Only the GM can clear the rolls.');
+      const all = await db.collection('rolls').where('campaignId', '==', c.id).get();
+      for (const d of all.docs) await db.doc(`rolls/${d.id}`).delete();
+      return { ok: true };
+    }
     if (m[2]) {
       const roll = body.expression ? rollDice(String(body.expression)) : rollDuality(Number(body.modifier) || 0, body.advantage ?? 0);
       if (!roll) fail('Dice must look like 2d6+3.');
@@ -115,6 +121,17 @@ export async function cloudApi(method: string, path: string, body: any = {}): Pr
     }
   }
 
+  if (path === '/api/ai') {
+    // Uses Claude on the viewer's own claude.ai account; the first use asks them to allow it.
+    const sample = await claude().use('sample');
+    if (!sample) fail('The AI helper is not available here.');
+    try {
+      const { text } = await sample(String(body.prompt ?? '').slice(0, 20000), { cache: false });
+      return { text };
+    } catch (e: any) {
+      fail(e?.code === 'not_granted' ? 'Claude access was not allowed for this page.' : e?.code === 'rate_limited' ? 'Too many AI requests right now. Try again later.' : `AI request failed (${e?.code ?? 'error'}).`);
+    }
+  }
   if (path === '/api/docs' && method === 'GET') {
     return rows(await db.collection('docs').where('ownerId', '==', me).get()).sort((a: any, b: any) => b.updated - a.updated);
   }

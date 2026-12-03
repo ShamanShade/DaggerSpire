@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { BP_ADJUSTMENTS, STANDARD_CONDITIONS, adversaryAttack, battleBudget, type BpAdjustment, type Encounter, type Srd } from '@daggerspire/core';
+import { BP_ADJUSTMENTS, STANDARD_CONDITIONS, adversaryAttack, battleBudget, suggestEncounter, type BpAdjustment, type Encounter, type Srd } from '@daggerspire/core';
 import { Button, C, Card, Chip, Collapsible, Field, H2, Md, P, Row, Slots, Stepper } from './ui';
 
 const key = () => Math.random().toString(36).slice(2, 10);
@@ -196,6 +196,20 @@ export function EncounterPanel({
         <>
           <Row style={{ gap: 8, flexWrap: 'wrap', marginVertical: 8 }}>
             <Button title={adding === 'adversary' ? 'Done adding' : 'Add adversary'} onPress={() => setAdding(adding === 'adversary' ? null : 'adversary')} />
+            <Button
+              kind="ghost"
+              title="Auto-build to budget"
+              onPress={() => {
+                // Adds SRD/homebrew adversaries of the party's tier that fill what's left of the Battle Point budget.
+                const added = suggestEncounter(data.adversaries, Math.max(1, pcs), partyTier);
+                const list = [...enc.adversaries];
+                for (const d of added) {
+                  const n = list.filter((a) => a.adversaryId === d.id).length + 1;
+                  list.push({ key: key(), adversaryId: d.id, label: n > 1 ? `${d.name} ${n}` : d.name, hpMarked: 0, stressMarked: 0, notes: '' });
+                }
+                set({ adversaries: list });
+              }}
+            />
             <Button kind="ghost" title={env ? 'Change environment' : 'Set environment'} onPress={() => setAdding(adding === 'environment' ? null : 'environment')} />
             {(enc.adversaries.length > 0 || env || enc.countdowns.length > 0) && (
               <Button kind="danger" title="End encounter" onPress={() => onChange({ adversaries: [], environmentId: null, countdowns: [] })} />

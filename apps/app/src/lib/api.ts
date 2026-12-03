@@ -110,6 +110,8 @@ export function useCampaign(id: number | null | undefined) {
               return { ...t, docs: t.docs.filter((d) => d.id !== e.id) };
             case 'roll':
               return { ...t, rolls: [e.roll, ...t.rolls].slice(0, 50) };
+            case 'rollsCleared':
+              return { ...t, rolls: [] };
             default:
               return t;
           }

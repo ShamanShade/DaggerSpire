@@ -45,6 +45,10 @@ export async function localApi(method: string, path: string, body: any = {}): Pr
     if (path === '/api/campaigns/join') fail('Joining a friend’s campaign needs the online server. Solo mode keeps everything in this browser.');
     if ((m = path.match(/^\/api\/campaigns\/(\d+)(\/rolls)?$/))) {
       const c = db.campaigns.find((x) => x.id === Number(m![1])) ?? fail('Campaign not found.');
+      if (m[2] && method === 'DELETE') {
+        db.rolls = db.rolls.filter((r) => r.campaignId !== c.id);
+        return { ok: true };
+      }
       if (m[2]) {
         const roll = body.expression ? rollDice(String(body.expression)) : rollDuality(Number(body.modifier) || 0, body.advantage ?? 0);
         if (!roll) fail('Dice must look like 2d6+3.');
@@ -70,6 +74,7 @@ export async function localApi(method: string, path: string, body: any = {}): Pr
         return { ok: true };
       }
     }
+    if (path === '/api/ai') fail('The AI helper needs the online server or the claude.ai link; solo mode works offline.');
     if (path === '/api/docs' && method === 'GET') return [...db.docs].sort((a, b) => b.updated - a.updated);
     if (path === '/api/docs' && method === 'POST') {
       const d = { id: id(), kind: body.kind, ownerId: db.user.id, campaignId: body.campaignId ?? null, data: body.data, updated: now };

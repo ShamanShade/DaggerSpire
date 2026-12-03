@@ -3,6 +3,8 @@ import { ActivityIndicator, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { activeConditions, derive, emptyEncounter, tierFor, type Encounter } from '@daggerspire/core';
 import { FearPanel, GmRestPanel, SpotlightPanel, WikiPanel } from '../../lib/gmTools';
+import { MapsPanel } from '../../lib/maps';
+import { AiHelper } from '../../lib/ai';
 import { useContent } from '../../lib/content';
 import { api, LOCAL, useCampaign, useFlushOnLeave, type Campaign } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -20,6 +22,8 @@ export default function Table() {
   const [adv, setAdv] = useState<-1 | 0 | 1>(0);
   const [expr, setExpr] = useState('');
   const [rollError, setRollError] = useState('');
+  const [showAllRolls, setShowAllRolls] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [notes, setNotes] = useState<{ notes: string; secret: string } | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(table);
@@ -155,10 +159,39 @@ export default function Table() {
         </Row>
         {!!rollError && <P style={{ color: C.danger }}>{rollError}</P>}
       </Card>
-      {rolls.slice(0, 15).map((r) => (
+      {rolls.slice(0, showAllRolls ? 50 : 3).map((r) => (
         <RollView key={r.id} entry={r} />
       ))}
+      {rolls.length > 0 && (
+        <Row style={{ gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+          {rolls.length > 3 && <Button small kind="ghost" title={showAllRolls ? 'Show only the last 3' : `Show all (${rolls.length})`} onPress={() => setShowAllRolls(!showAllRolls)} />}
+          {isGm && (
+            <Button
+              small
+              kind={confirmClear ? 'danger' : 'ghost'}
+              title={confirmClear ? 'Tap again to clear every roll' : 'Clear rolls'}
+              onPress={() =>
+                confirmClear
+                  ? api('DELETE', `/api/campaigns/${campaign.id}/rolls`).then(() => (setTable({ ...table, rolls: [] }), setConfirmClear(false)), (e) => setRollError(e.message))
+                  : setConfirmClear(true)
+              }
+            />
+          )}
+        </Row>
+      )}
 
+      <MapsPanel state={campaign.state} secret={campaign.secret} isGm={isGm} save={save} />
+      {isGm && (
+        <AiHelper
+          campaignName={campaign.name}
+          party={characters.map((c) => `${c.data.name}, level ${c.data.level} ${data.ancestries.find((a) => a.id === c.data.ancestryId)?.name ?? ''} ${data.classes.find((k) => k.id === c.data.classId)?.name ?? ''}`).join('; ')}
+          partyTier={Math.max(1, ...characters.map((c) => tierFor(c.data.level)))}
+          notes={[campaign.state.notes, campaign.secret?.notes].filter(Boolean).join('\n')}
+          data={data}
+          secret={campaign.secret}
+          save={save}
+        />
+      )}
       <WikiPanel state={campaign.state} secret={campaign.secret} isGm={isGm} save={save} />
 
       <SessionLog sessions={(campaign.state.sessions as Session[] | undefined) ?? []} isGm={isGm} onChange={(sessions) => save({ state: { sessions } })} />
