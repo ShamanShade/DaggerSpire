@@ -5,7 +5,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { rollDice, rollDuality } from '@daggerspire/core';
 
 const MAX_BODY = 512 * 1024;
-const DOC_KINDS = new Set(['character', 'homebrew']);
+const DOC_KINDS = new Set(['character', 'homebrew', 'session0']);
 const rng = () => randomInt(0, 2 ** 32) / 2 ** 32; // server-side dice so players can't fake rolls
 
 type User = { id: number; email: string; name: string };
@@ -200,16 +200,28 @@ export function createApp(dbPath = ':memory:') {
     // AI helper: needs ANTHROPIC_API_KEY on this server; the key never leaves it.
     if (method === 'POST' && path === '/api/ai') {
       const u = need();
-      const key = process.env.ANTHROPIC_API_KEY;
-      if (!key) throw new HttpError(501, 'The AI helper is not set up on this server (no Anthropic API key).');
+      const gemini = process.env.GEMINI_API_KEY;
+      const anthropic = process.env.ANTHROPIC_API_KEY;
+      if (!gemini && !anthropic) throw new HttpError(501, 'The AI helper is not set up on this server (add a Google Gemini or Anthropic API key).');
       const prompt = str(body.prompt, 'prompt', 20000);
       const now = Date.now();
       const recent = (aiUse.get(u.id) ?? []).filter((t) => now - t < 3600_000);
       if (recent.length >= AI_PER_HOUR) throw new HttpError(429, `AI helper limit reached (${AI_PER_HOUR} per hour). Try again later.`);
       aiUse.set(u.id, [...recent, now]);
+      if (gemini) {
+        const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': gemini },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }),
+        });
+        const out = (await res.json().catch(() => ({}))) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[]; error?: { message?: string } };
+        if (!res.ok) throw new HttpError(502, `AI request failed: ${out.error?.message ?? res.status}`);
+        return { text: (out.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? '').join('') };
+      }
       const res = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+        headers: { 'content-type': 'application/json', 'x-api-key': anthropic!, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: 2000, messages: [{ role: 'user', content: prompt }] }),
       });
       const out = (await res.json().catch(() => ({}))) as { content?: { type: string; text?: string }[]; error?: { message?: string } };
@@ -229,7 +241,7 @@ export function createApp(dbPath = ':memory:') {
     };
     if (path === '/api/docs' && method === 'POST') {
       const u = need();
-      if (!DOC_KINDS.has(body.kind as string)) throw new HttpError(400, 'kind must be character or homebrew.');
+      if (!DOC_KINDS.has(body.kind as string)) throw new HttpError(400, 'kind must be character, homebrew or session0.');
       const campaignId = checkCampaign(u, body.campaignId);
       const id = Number(run('INSERT INTO docs (kind, owner_id, campaign_id, data, updated) VALUES (?, ?, ?, ?, ?)', body.kind, u.id, campaignId, JSON.stringify(obj(body.data, 'data')), Date.now()).lastInsertRowid);
       const doc = docOut(one('SELECT * FROM docs WHERE id = ?', id)!);

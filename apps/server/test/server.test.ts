@@ -88,8 +88,21 @@ test('accounts, campaigns, sheets, rolls and live updates', async () => {
       assert.equal(sent.url, 'https://api.anthropic.com/v1/messages');
       assert.equal(sent.headers['x-api-key'], 'test-key');
       assert.equal(sent.body.messages[0].content, 'Make an NPC');
+      // A Gemini key takes priority and uses Google's generateContent API.
+      process.env.GEMINI_API_KEY = 'g-key';
+      globalThis.fetch = (async (url: any, init?: any) => {
+        if (!String(url).startsWith('https://generativelanguage.googleapis.com/')) return realFetch(url, init);
+        sent = { url: String(url), headers: init.headers, body: JSON.parse(init.body) };
+        return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'thinking', thought: true }, { text: '## Mira' }] } }] }), { status: 200 });
+      }) as typeof fetch;
+      const g = await api('POST', '/api/ai', { prompt: 'Another NPC' }, gm);
+      assert.equal(g.json.text, '## Mira');
+      assert.match(sent.url, /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/gemini-[^:]+:generateContent$/);
+      assert.equal(sent.headers['x-goog-api-key'], 'g-key');
+      assert.equal(sent.body.contents[0].parts[0].text, 'Another NPC');
     } finally {
       delete process.env.ANTHROPIC_API_KEY;
+      delete process.env.GEMINI_API_KEY;
       globalThis.fetch = realFetch;
     }
 

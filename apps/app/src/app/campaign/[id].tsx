@@ -5,6 +5,7 @@ import { activeConditions, derive, emptyEncounter, tierFor, type Encounter } fro
 import { FearPanel, GmRestPanel, SpotlightPanel, WikiPanel } from '../../lib/gmTools';
 import { MapsPanel } from '../../lib/maps';
 import { AiHelper } from '../../lib/ai';
+import { SessionZeroPanel } from '../../lib/session0';
 import { useContent } from '../../lib/content';
 import { api, LOCAL, useCampaign, useFlushOnLeave, type Campaign } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -89,6 +90,8 @@ export default function Table() {
       </Row>
       {isGm && !LOCAL && <P dim>Players join with code <P style={{ color: C.hope, fontWeight: '800' }}>{campaign.joinCode}</P></P>}
       <P dim>Table: {members.map((m) => `${m.name}${m.role === 'gm' ? ' (GM)' : ''}`).join(', ')}</P>
+
+      <SessionZeroPanel campaignId={campaign.id} campaignName={campaign.name} isGm={isGm} userId={user?.id} state={campaign.state} secret={campaign.secret} save={save} docs={docs} characters={characters} data={data} />
 
       <Card style={{ marginTop: 12, borderColor: C.fear }}>
         <Slots label="Fear" max={12} marked={campaign.state.fear ?? 0} color={C.fear} onChange={isGm ? setFear : undefined} />

@@ -51,7 +51,7 @@ export async function api<T = any>(method: string, path: string, body?: unknown,
 }
 
 export type User = { id: number | string; email: string; name: string };
-export type Doc<T = Character> = { id: number; kind: 'character' | 'homebrew'; ownerId: number | string; campaignId: number | null; data: T; updated: number };
+export type Doc<T = Character> = { id: number; kind: 'character' | 'homebrew' | 'session0'; ownerId: number | string; campaignId: number | null; data: T; updated: number };
 export type CampaignState = { fear: number; notes: string; rest?: { kind: "short" | "long"; at: number }; [k: string]: unknown };
 export type Campaign = { id: number; name: string; gmId: number | string; joinCode: string; role?: 'gm' | 'player'; state: CampaignState; secret?: { notes?: string; [k: string]: unknown } };
 export type Member = { id: number | string; name: string; role: 'gm' | 'player' };
