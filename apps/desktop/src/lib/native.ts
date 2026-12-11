@@ -6,6 +6,9 @@
 import type { CampaignRecord } from '@daggerspire/core';
 
 export const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+/** The iOS/Android app. iPadOS reports itself as a Mac, so touch points tell them apart. */
+export const isMobile =
+  isTauri && (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 
 export type LocalCampaign = {
   id: string; name: string; description: string; setting: string; coverFileId?: string | null; houseRules: string;
@@ -240,12 +243,13 @@ export async function saveFileDialog(defaultName: string, contents: string, filt
   const { save: dlg } = await import('@tauri-apps/plugin-dialog');
   const path = await dlg({ defaultPath: defaultName, filters });
   if (!path) return null;
-  await call('write_text_file', { path, contents });
+  if (isMobile) await (await import('@tauri-apps/plugin-fs')).writeTextFile(path, contents);
+  else await call('write_text_file', { path, contents });
   return path;
 }
 
 export async function openTextFileDialog(extensions = ['dspire', 'json']): Promise<{ name: string; text: string } | null> {
-  if (!isTauri) {
+  if (!isTauri || isMobile) {
     const file = await pickBrowserFile(extensions.map((e) => `.${e}`).join(','));
     return file && { name: file.name, text: await file.text() };
   }
@@ -267,7 +271,7 @@ const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg
 /** Pick a file (image, PDF, text) to upload. Returns bytes and a guessed MIME type. */
 export async function pickUpload(kind: 'image' | 'any' = 'any'): Promise<{ name: string; mime: string; bytes: Uint8Array } | null> {
   const exts = kind === 'image' ? ['png', 'jpg', 'jpeg', 'gif', 'webp'] : Object.keys(MIME);
-  if (!isTauri) {
+  if (!isTauri || isMobile) {
     const f = await pickBrowserFile(exts.map((e) => `.${e}`).join(','));
     if (!f) return null;
     return { name: f.name, mime: f.type || MIME[f.name.split('.').pop()!.toLowerCase()] || 'application/octet-stream', bytes: new Uint8Array(await f.arrayBuffer()) };
@@ -289,7 +293,8 @@ export async function saveBinaryDialog(defaultName: string, bytes: Uint8Array) {
   const { save: dlg } = await import('@tauri-apps/plugin-dialog');
   const path = await dlg({ defaultPath: defaultName });
   if (!path) return null;
-  await call('write_binary_file', { path, data: toBase64(bytes) });
+  if (isMobile) await (await import('@tauri-apps/plugin-fs')).writeFile(path, bytes);
+  else await call('write_binary_file', { path, data: toBase64(bytes) });
   return path;
 }
 
@@ -310,7 +315,7 @@ export async function openExternal(url: string) {
   window.open(url, '_blank', 'noopener');
 }
 export async function revealPath(path: string) {
-  if (!isTauri) return;
+  if (!isTauri || isMobile) return;
   const { revealItemInDir } = await import('@tauri-apps/plugin-opener');
   return revealItemInDir(path);
 }

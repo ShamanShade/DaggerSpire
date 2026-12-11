@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bell, Check, UserPlus, UserMinus, MessageSquare, Send, Users, Flag, Trash2, Plus } from 'lucide-react';
+import { Bell, Check, UserPlus, UserMinus, MessageSquare, Send, Users, Flag, Trash2, Plus, ChevronLeft } from 'lucide-react';
 import { useApp, navigate, desktopNotify } from '../lib/app.tsx';
 import { Avatar, Badge, Button, Empty, Field, Input, Modal, PageHeader, Panel, Textarea, cx, timeAgo, useAction, useToast, IconButton } from '../ui/kit.tsx';
 import type { RemoteBackend } from '../lib/backend.ts';
@@ -83,7 +83,7 @@ export function NotificationBell() {
         {n.unread > 0 && <span className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-danger text-[9px] font-bold text-white">{n.unread}</span>}
       </IconButton>
       {open && (
-        <div className="pop absolute right-0 top-10 z-50 w-96 rounded-xl border border-line bg-panel shadow-2xl">
+        <div className="pop absolute right-0 top-10 z-50 w-[min(24rem,calc(100vw-1rem))] rounded-xl border border-line bg-panel shadow-2xl">
           <div className="flex items-center justify-between border-b border-line px-4 py-2">
             <span className="font-semibold">Notifications</span>
             <button className="text-xs text-accent" onClick={() => n.markRead()}>Mark all read</button>
@@ -273,8 +273,8 @@ export function MessagesPage() {
     setMsgs((x) => (x.some((y) => y.id === m.id) ? x : [...x, m]));
   };
   return (
-    <div className="flex h-[calc(100vh-7rem)] overflow-hidden rounded-xl border border-line bg-panel">
-      <aside className="flex w-72 flex-col border-r border-line">
+    <div className="flex h-[calc(100dvh-7rem)] overflow-hidden rounded-xl border border-line bg-panel">
+      <aside className={cx('w-full flex-col border-line md:flex md:w-72 md:border-r', active ? 'hidden' : 'flex')}>
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <span className="font-semibold">Messages</span>
           <IconButton label="New group" onClick={() => setNewGroup(true)}><Plus className="size-4" /></IconButton>
@@ -293,7 +293,8 @@ export function MessagesPage() {
           ))}
         </div>
       </aside>
-      <section className="flex flex-1 flex-col">
+      <section className={cx('min-w-0 flex-1 flex-col md:flex', active ? 'flex' : 'hidden')}>
+        {active && <button onClick={() => navigate('/messages')} className="flex items-center gap-1 px-4 pt-3 text-sm text-muted md:hidden"><ChevronLeft className="size-4" /> All conversations</button>}
         {!active ? (
           <div className="flex flex-1 items-center justify-center text-muted">Pick a conversation.</div>
         ) : (

@@ -39,8 +39,8 @@ export default function Tabletop() {
     navigate(`/c/${c.key}/tabletop?id=${r.id}`);
   };
   return (
-    <div className="flex h-full">
-      <div className="relative min-w-0 flex-1">
+    <div className="flex h-full flex-col md:flex-row">
+      <div className="relative min-h-0 min-w-0 flex-1">
         {scene ? <Board key={scene.id} rec={scene} /> : (
           <div className="flex h-full items-center justify-center p-10">
             <Empty title={c.isGm ? 'No scenes yet' : 'Nothing on the table yet'} action={c.isGm && <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => void create()}>Create a scene</Button>}>
@@ -49,7 +49,7 @@ export default function Tabletop() {
           </div>
         )}
       </div>
-      <aside className="flex w-80 shrink-0 flex-col border-l border-line bg-bg2">
+      <aside className="flex max-h-[40%] w-full shrink-0 flex-col border-t border-line bg-bg2 md:max-h-none md:w-80 md:border-l md:border-t-0">
         <Tabs className="px-2" value={panel} onChange={setPanel} tabs={[{ id: 'scenes', label: 'Scenes' }, { id: 'dice', label: 'Dice' }, { id: 'voice', label: 'Voice', hidden: c.origin !== 'remote' }]} />
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           {panel === 'scenes' && (
@@ -162,7 +162,7 @@ function Board({ rec }: { rec: CampaignRecord<'scene'> }) {
     if (changed) setLocal((l) => ({ ...l, fog: { ...l.fog, revealed: [...set] } }));
   };
 
-  const onDown = (e: Konva.KonvaEventObject<MouseEvent>) => {
+  const onDown = (e: Konva.KonvaEventObject<PointerEvent>) => {
     if (e.evt.button === 1 || tool === 'pan') return;
     const onEmpty = e.target === stage.current || e.target.name() === 'bg';
     const p = point();
@@ -262,7 +262,7 @@ function Board({ rec }: { rec: CampaignRecord<'scene'> }) {
           {gm && <IconButton label="Scene settings" onClick={() => setSettings(true)}><Settings2 className="size-4" /></IconButton>}
         </div>
       </div>
-      <div ref={wrap} className={cx('relative min-h-0 flex-1 bg-[#0b0a0e]', tool === 'pan' ? 'cursor-grab' : tool === 'select' ? 'cursor-default' : 'cursor-crosshair')}>
+      <div ref={wrap} className={cx('relative min-h-0 flex-1 touch-none bg-[#0b0a0e]', tool === 'pan' ? 'cursor-grab' : tool === 'select' ? 'cursor-default' : 'cursor-crosshair')}>
         <Stage
           ref={stage}
           width={size.w}
@@ -274,10 +274,11 @@ function Board({ rec }: { rec: CampaignRecord<'scene'> }) {
           draggable={tool === 'pan'}
           onDragEnd={(e) => e.target === stage.current && setView((v) => ({ ...v, x: e.target.x(), y: e.target.y() }))}
           onWheel={onWheel}
-          onMouseDown={onDown}
-          onMouseMove={onMove}
-          onMouseUp={onUp}
-          onMouseLeave={onUp}
+          // Pointer events so drawing, pins and fog work with fingers and pens as well as a mouse.
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerLeave={onUp}
         >
           <Layer listening={tool !== 'pan'}>
             <Rect name="bg" x={0} y={0} width={local.width} height={local.height} fill="#2a2530" />
@@ -315,7 +316,7 @@ function Board({ rec }: { rec: CampaignRecord<'scene'> }) {
           </Layer>
           <Layer listening={tool === 'select'}>
             {local.pins.map((p) => (
-              <Group key={p.id} x={p.x} y={p.y} opacity={p.hidden ? 0.55 : 1} onDblClick={() => gm && setEditPin(p)} draggable={gm && tool === 'select'} onDragEnd={(e) => void save({ ...local, pins: local.pins.map((x) => (x.id === p.id ? { ...x, x: e.target.x(), y: e.target.y() } : x)) })}>
+              <Group key={p.id} x={p.x} y={p.y} opacity={p.hidden ? 0.55 : 1} onDblClick={() => gm && setEditPin(p)} onDblTap={() => gm && setEditPin(p)} draggable={gm && tool === 'select'} onDragEnd={(e) => void save({ ...local, pins: local.pins.map((x) => (x.id === p.id ? { ...x, x: e.target.x(), y: e.target.y() } : x)) })}>
                 <Circle radius={10} fill={p.hidden ? '#7b4fd6' : '#e8b23a'} stroke="#000" strokeWidth={2} />
                 <Text text={p.label} y={14} x={-60} width={120} align="center" fontSize={14} fontStyle="bold" fill="#fff" shadowColor="#000" shadowBlur={4} />
               </Group>
@@ -396,7 +397,7 @@ function TokenShape({ t, cell, draggable, gm, onMove, onEdit }: { t: Token; cell
   const ch = t.characterId ? c.get<'character'>(t.characterId) : undefined;
   const spot = c.campaign.state.spotlight && (c.campaign.state.spotlight === t.characterId);
   return (
-    <Group x={t.x} y={t.y} draggable={draggable} onDragEnd={(e) => onMove(e.target.x(), e.target.y())} onDblClick={onEdit} opacity={t.hidden ? 0.45 : 1}>
+    <Group x={t.x} y={t.y} draggable={draggable} onDragEnd={(e) => onMove(e.target.x(), e.target.y())} onDblClick={onEdit} onDblTap={onEdit} opacity={t.hidden ? 0.45 : 1}>
       {spot && <Circle radius={r + 7} stroke="#e8b23a" strokeWidth={4} shadowColor="#e8b23a" shadowBlur={16} />}
       <Circle radius={r} fill={t.color} stroke={t.locked ? '#888' : '#fff'} strokeWidth={3} shadowColor="#000" shadowBlur={8} />
       {img && (

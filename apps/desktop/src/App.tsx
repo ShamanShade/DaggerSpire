@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import {
   LayoutDashboard, Swords, Users, UserRound, MessageSquare, Map, Scroll, Skull, BookOpen, NotebookPen, FileImage, Dices, FlaskConical,
-  CalendarClock, Settings as SettingsIcon, Palette, Bell, Volume2, ShieldCheck, Cog, ChevronDown, Home, Wifi, WifiOff, Eye, Sparkles, Crown, Monitor, Shield, Globe2, Loader2,
+  CalendarClock, Menu, Settings as SettingsIcon, Palette, Bell, Volume2, ShieldCheck, Cog, ChevronDown, Home, Wifi, WifiOff, Eye, Sparkles, Crown, Monitor, Shield, Globe2, Loader2,
 } from 'lucide-react';
 import { AppProvider, navigate, useApp } from './lib/app.tsx';
 import { CampaignProvider, useCampaign, useMaybeCampaign } from './lib/campaign.tsx';
@@ -84,11 +84,15 @@ function Shell() {
   const { route } = useApp();
   const [first, campaignKey, page] = route.parts;
   const inCampaign = first === 'c' && !!campaignKey;
+  // Phones and narrow windows: the sidebar becomes a slide-out menu that closes on navigation.
+  const [navOpen, setNavOpen] = useState(false);
+  useEffect(() => setNavOpen(false), [route.path]);
+  const nav = <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />;
   const body = (
     <div className="flex h-full">
-      <Sidebar />
+      {nav}
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
+        <TopBar onMenu={() => setNavOpen(true)} />
         <main className="min-h-0 flex-1 overflow-y-auto">
           <Suspense fallback={<Loading />}>{inCampaign ? <CampaignRoutes page={page ?? 'overview'} /> : <MainRoutes />}</Suspense>
         </main>
@@ -102,8 +106,8 @@ function Shell() {
       campaignKey={campaignKey}
       fallback={({ error }) => (
         <div className="flex h-full">
-          <Sidebar />
-          <div className="flex flex-1 items-center justify-center p-10">
+          {nav}
+          <div className="flex flex-1 items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] md:p-10">
             {error ? (
               <Empty title="Can't open this campaign" action={<Button onClick={() => navigate('/campaigns')}>Back to campaigns</Button>}>
                 {error}
@@ -120,7 +124,7 @@ function Shell() {
   );
 }
 
-const Page = ({ children, wide }: { children: ReactNode; wide?: boolean }) => <div className={cx('mx-auto p-6', wide ? 'max-w-none' : 'max-w-7xl')}>{children}</div>;
+const Page = ({ children, wide }: { children: ReactNode; wide?: boolean }) => <div className={cx('mx-auto p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-6', wide ? 'max-w-none' : 'max-w-7xl')}>{children}</div>;
 
 function MainRoutes() {
   const { route } = useApp();
@@ -188,7 +192,7 @@ function CampaignRoutes({ page }: { page: string }) {
 
 type Item = { to: string; label: string; icon: ReactNode; gm?: boolean; badge?: ReactNode; match?: string };
 
-function Sidebar() {
+function Sidebar({ open: navOpen, onClose }: { open: boolean; onClose: () => void }) {
   const app = useApp();
   const c = useMaybeCampaign();
   const notes = useNotifications();
@@ -255,7 +259,14 @@ function Sidebar() {
   ];
   const collapsed = app.settings.sidebarCollapsed;
   return (
-    <nav className="flex w-60 shrink-0 flex-col border-r border-line bg-bg2">
+    <>
+    {navOpen && <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={onClose} aria-hidden />}
+    <nav
+      className={cx(
+        'fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] shrink-0 flex-col border-r border-line bg-bg2 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] transition-transform md:static md:w-60 md:translate-x-0 md:p-0',
+        navOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
+      )}
+    >
       <button onClick={() => navigate('/')} className="flex items-center gap-2.5 px-4 py-4 text-left">
         <img src="/logo.svg" alt="" className="size-9" />
         <div>
@@ -291,7 +302,7 @@ function Sidebar() {
                         key={i.to}
                         onClick={() => navigate(i.to)}
                         className={cx(
-                          'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors [&_svg]:size-4',
+                          'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm md:py-1.5 transition-colors [&_svg]:size-4',
                           active ? 'bg-accent/15 font-medium text-ink [&_svg]:text-accent' : 'text-muted hover:bg-panel2 hover:text-ink',
                         )}
                       >
@@ -312,23 +323,27 @@ function Sidebar() {
         Independent product. Uses Daggerheart SRD content under the DPCGL. Not affiliated with Critical Role or Darrington Press.
       </div>
     </nav>
+    </>
   );
 }
 const ROLE_SHORT = { gm: 'Game Master', cogm: 'Co-GM', player: 'Player', observer: 'Observer' } as const;
 
-function TopBar() {
+function TopBar({ onMenu }: { onMenu: () => void }) {
   const app = useApp();
   const c = useMaybeCampaign();
   const live = c?.campaign.state.liveSessionId ? c.get<'session'>(c.campaign.state.liveSessionId) : undefined;
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line bg-bg2/60 px-5 backdrop-blur">
+    <header className="flex min-h-12 shrink-0 items-center gap-2 border-b border-line bg-bg2/60 px-3 pt-[env(safe-area-inset-top)] pr-[max(0.75rem,env(safe-area-inset-right))] backdrop-blur sm:gap-3 sm:px-5">
+      <button onClick={onMenu} className="-ml-1 rounded-lg p-2 text-muted hover:bg-panel2 md:hidden" aria-label="Open menu">
+        <Menu className="size-5" />
+      </button>
       <div className="min-w-0 flex-1 truncate text-sm text-muted">
         {c ? (
           <span>
             <span className="font-display text-ink">{c.campaign.name}</span>
             {live && (
               <button onClick={() => navigate(`/c/${c.key}/sessions?id=${live.id}`)} className="ml-3 inline-flex items-center gap-1.5 rounded-full bg-danger/15 px-2 py-0.5 text-xs font-semibold text-danger">
-                <span className="size-1.5 animate-pulse rounded-full bg-danger" /> Live: {live.data.title || `Session ${live.data.number}`}
+                <span className="size-1.5 animate-pulse rounded-full bg-danger" /> <span className="hidden sm:inline">Live: {live.data.title || `Session ${live.data.number}`}</span><span className="sm:hidden">Live</span>
               </button>
             )}
           </span>
@@ -338,22 +353,22 @@ function TopBar() {
       </div>
       {c && c.campaign.role !== 'player' && c.campaign.role !== 'observer' && (
         <Button size="sm" variant={c.playerPreview ? 'primary' : 'ghost'} icon={<Eye className="size-3.5" />} onClick={() => c.setPlayerPreview(!c.playerPreview)} title="See the campaign exactly as players see it">
-          {c.playerPreview ? 'Exit player view' : 'View as player'}
+          <span className="hidden sm:inline">{c.playerPreview ? 'Exit player view' : 'View as player'}</span>
         </Button>
       )}
       {c && typeof c.campaign.state.fear === 'number' && (
         <div className="flex items-center gap-1.5 rounded-full border border-fear/40 bg-fear/10 px-2.5 py-0.5 text-xs font-semibold text-fear" title="The GM's Fear">
-          <Skull className="size-3.5" /> Fear {c.campaign.state.fear}
+          <Skull className="size-3.5" /> <span className="hidden sm:inline">Fear</span> {c.campaign.state.fear}
         </div>
       )}
       {app.connection ? (
         <button onClick={() => navigate('/settings/app')} className={cx('flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs', app.online ? 'bg-ok/10 text-ok' : 'bg-danger/10 text-danger')} title={app.connection.server}>
           {app.online ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5" />}
-          {app.online ? 'Online' : 'Offline — changes will sync'}
+          <span className="hidden sm:inline">{app.online ? 'Online' : 'Offline — changes will sync'}</span>
         </button>
       ) : (
         <button onClick={() => navigate('/settings/app')} className="flex items-center gap-1.5 rounded-full bg-panel2 px-2.5 py-0.5 text-xs text-muted">
-          <WifiOff className="size-3.5" /> Local only
+          <WifiOff className="size-3.5" /> <span className="hidden sm:inline">Local only</span>
         </button>
       )}
       {app.connection && <NotificationBell />}

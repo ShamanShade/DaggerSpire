@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FlaskConical, Plus, Upload, Download, Trash2, Copy, Eye } from 'lucide-react';
+import { FlaskConical, Plus, Upload, Download, Trash2, Copy, Eye, ChevronLeft } from 'lucide-react';
 import {
   HOMEBREW_SCHEMA, getPath, makeBundle, normalize, parseBundle, rekeyBundle, setPath, uid, SRD,
   type CampaignRecord, type HomebrewCollection, type HomebrewData, type Field as HbField,
@@ -72,12 +72,12 @@ export default function Homebrew() {
       <PageHeader title="Homebrew Library" icon={<FlaskConical />} subtitle="Your own classes, ancestries, cards, gear, adversaries and more. Always marked as homebrew, never as official content." actions={
         <>
           <Button icon={<Upload className="size-4" />} onClick={importFile}>Import</Button>
-          <Select value="" onChange={(e) => e.target.value && void exportCollection(e.target.value)} className="w-48"><option value="">Export a collection…</option>{collectionNames.map((n) => <option key={n}>{n}</option>)}</Select>
+          <Select value="" onChange={(e) => e.target.value && void exportCollection(e.target.value)} className="w-full sm:w-48"><option value="">Export a collection…</option>{collectionNames.map((n) => <option key={n}>{n}</option>)}</Select>
           <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setNewOpen('items')}>New homebrew</Button>
         </>
       } />
-      <div className="grid h-[calc(100vh-11rem)] min-h-[480px] grid-cols-[300px_1fr] gap-5">
-        <aside className="flex min-h-0 flex-col rounded-xl border border-line bg-panel">
+      <div className="grid h-[calc(100dvh-11rem)] min-h-[480px] gap-5 md:grid-cols-[300px_1fr]">
+        <aside className={cx('min-h-0 flex-col rounded-xl border border-line bg-panel md:flex', sel ? 'hidden' : 'flex')}>
           <div className="border-b border-line p-3"><SearchBox value={q} onChange={setQ} /></div>
           <div className="flex-1 overflow-y-auto p-1.5">
             {shown.length === 0 && <p className="p-4 text-center text-sm text-muted">No homebrew yet.</p>}
@@ -94,7 +94,8 @@ export default function Homebrew() {
             ))}
           </div>
         </aside>
-        <section className="min-h-0 overflow-y-auto rounded-xl border border-line bg-panel">
+        <section className={cx('min-h-0 overflow-y-auto rounded-xl border border-line bg-panel md:block', sel ? 'block' : 'hidden')}>
+          {sel && <button onClick={() => select(null)} className="flex items-center gap-1 px-4 pt-3 text-sm text-muted md:hidden"><ChevronLeft className="size-4" /> All homebrew</button>}
           {sel ? <Editor key={sel.rec.id} item={sel} onChanged={load} onDeleted={() => (select(null), void load())} /> : (
             <div className="flex h-full items-center justify-center p-10"><Empty title="Make something new" icon={<FlaskConical className="size-8" />} action={<Button variant="primary" onClick={() => setNewOpen('items')}>New homebrew</Button>}>Homebrew in your library can be copied into any campaign. In a campaign, GMs can switch whole collections on or off in campaign settings.</Empty></div>
           )}

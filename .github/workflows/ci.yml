@@ -28,3 +28,43 @@ jobs:
       - run: npm run typecheck
       - run: npm --workspace @daggerspire/desktop run build
       - run: npm run test:rust
+
+  # Phones: a debug Android build proves the app compiles and packages for Android;
+  # iOS needs Xcode, so a macOS runner type-checks the Rust side for iPhone.
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: npm ci
+      - name: Debug APK (arm64)
+        env:
+          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          npm --workspace @daggerspire/desktop run tauri -- android build --debug --apk --target aarch64
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml --target aarch64-apple-ios --lib

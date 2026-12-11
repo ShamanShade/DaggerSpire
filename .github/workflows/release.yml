@@ -2,6 +2,8 @@
 #   Windows: DaggerSpire_<version>_x64-setup.exe (NSIS) and DaggerSpire_<version>_x64_en-US.msi
 #   macOS:   DaggerSpire_<version>_universal.dmg (Apple Silicon + Intel)
 #   Linux:   .deb and .AppImage
+#   Android: DaggerSpire_<version>_android.apk (install directly on a phone)
+#   iPhone/iPad: uploaded to TestFlight, only when the Apple App Store Connect secrets are set
 # Run it from Actions → "Release installers" → Run workflow, or push a tag like v2.0.0.
 # Code signing is optional; see docs/BUILDING.md for the secrets to add.
 name: Release installers
@@ -70,7 +72,111 @@ jobs:
             - **Windows:** `DaggerSpire_…_x64-setup.exe` (or the `.msi`). If SmartScreen warns, choose More info → Run anyway.
             - **macOS (Apple Silicon and Intel):** `DaggerSpire_…_universal.dmg`. Unsigned builds: right-click the app → Open the first time.
             - **Linux:** `.AppImage` or `.deb`.
+            - **Android:** `DaggerSpire_…_android.apk`. Open it on your phone and allow installing from this source.
+            - **iPhone / iPad:** installed through TestFlight (see docs/BUILDING.md).
             To host a server for your group, see the README.
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+
+  android:
+    # Runs after the desktop jobs so the draft release exists to attach the APK to.
+    needs: build
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: npm ci
+      # Android only installs signed apps, and updates must use the same key every time.
+      # Add ANDROID_KEYSTORE (base64 of your .jks), ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD (docs/BUILDING.md).
+      # Without them a one-off key is made: the APK installs, but the next release won't update over it.
+      - name: Signing key
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd apps/desktop/src-tauri/gen/android
+          if [ -n "$ANDROID_KEYSTORE" ]; then
+            echo "$ANDROID_KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+            ALIAS="$ANDROID_KEY_ALIAS"; PASS="$ANDROID_KEY_PASSWORD"
+          else
+            echo "::warning::No ANDROID_KEYSTORE secret: signing with a one-off key. Phones will need to uninstall before the next release."
+            ALIAS=daggerspire; PASS="$(openssl rand -hex 16)"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$PASS" -keypass "$PASS" -dname "CN=DaggerSpire"
+          fi
+          printf 'keyAlias=%s\npassword=%s\nstoreFile=%s\n' "$ALIAS" "$PASS" "$RUNNER_TEMP/release.jks" > keystore.properties
+      - name: Build APK
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          npm --workspace @daggerspire/desktop run tauri -- android build --apk
+          VERSION=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cp apps/desktop/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk "DaggerSpire_${VERSION}_android.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: DaggerSpire_*_android.apk
+      - name: Attach to the draft release
+        run: |
+          TAG=${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          gh release upload "${TAG:-v$VERSION}" "DaggerSpire_${VERSION}_android.apk" --clobber
+
+  ios:
+    # iPhones only install apps signed by Apple, so this needs a paid Apple Developer account.
+    # Set APPLE_DEVELOPMENT_TEAM, APPLE_API_ISSUER, APPLE_API_KEY and APPLE_API_KEY_P8 (docs/BUILDING.md);
+    # without them the job is skipped. The build is uploaded to TestFlight for you and your players.
+    runs-on: macos-latest
+    env:
+      APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_DEVELOPMENT_TEAM }}
+      APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+      APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+    steps:
+      - name: Check Apple secrets
+        id: gate
+        run: |
+          if [ -n "$APPLE_DEVELOPMENT_TEAM" ] && [ -n "$APPLE_API_ISSUER" ] && [ -n "$APPLE_API_KEY" ] && [ -n "$APPLE_API_KEY_P8" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::iOS build skipped: add the Apple App Store Connect secrets to build for iPhone/iPad."
+          fi
+      - if: steps.gate.outputs.ok == 'true'
+        uses: actions/checkout@v4
+      - if: steps.gate.outputs.ok == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.gate.outputs.ok == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - if: steps.gate.outputs.ok == 'true'
+        name: Build and upload to TestFlight
+        run: |
+          npm ci
+          mkdir -p ~/private_keys
+          echo "$APPLE_API_KEY_P8" > ~/private_keys/AuthKey_${APPLE_API_KEY}.p8
+          export APPLE_API_KEY_PATH=~/private_keys/AuthKey_${APPLE_API_KEY}.p8
+          cd apps/desktop
+          npx tauri ios init --ci
+          npx tauri ios build --export-method app-store-connect
+          IPA=$(find src-tauri/gen/apple/build -name '*.ipa' | head -1)
+          xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$APPLE_API_KEY" --apiIssuer "$APPLE_API_ISSUER"

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Plus, Trash2, History, EyeOff, Copy } from 'lucide-react';
+import { Plus, Trash2, History, EyeOff, Copy, ChevronLeft } from 'lucide-react';
 import { KIND_INFO, recordTitle, searchText, type CampaignRecord, type KindData, type RecordKind, type Visibility } from '@daggerspire/core';
 import { useApp, navigate } from '../lib/app.tsx';
 import { useCampaign } from '../lib/campaign.tsx';
@@ -58,8 +58,8 @@ export function EntityWorkspace<K extends RecordKind>({
   };
   const groups = groupBy ? [...new Set(shown.map(groupBy))].sort() : [''];
   return (
-    <div className="grid h-[calc(100vh-11rem)] min-h-[480px] grid-cols-[300px_1fr] gap-5">
-      <aside className="flex min-h-0 flex-col rounded-xl border border-line bg-panel">
+    <div className="grid h-[calc(100dvh-11rem)] min-h-[480px] gap-5 md:grid-cols-[300px_1fr]">
+      <aside className={cx('min-h-0 flex-col rounded-xl border border-line bg-panel md:flex', selectedId ? 'hidden' : 'flex')}>
         <div className="space-y-2 border-b border-line p-3">
           {sidebarTop}
           <div className="flex gap-2">
@@ -90,7 +90,13 @@ export function EntityWorkspace<K extends RecordKind>({
           ))}
         </div>
       </aside>
-      <section className="min-h-0 overflow-y-auto rounded-xl border border-line bg-panel">
+      {/* Phones show the list or the open record, with a way back to the list. */}
+      <section className={cx('min-h-0 overflow-y-auto rounded-xl border border-line bg-panel md:block', selectedId ? 'block' : 'hidden')}>
+        {selectedId && (
+          <button onClick={() => select(null)} className="flex items-center gap-1 px-4 pt-3 text-sm text-muted md:hidden">
+            <ChevronLeft className="size-4" /> All {KIND_INFO[kind].plural.toLowerCase()}
+          </button>
+        )}
         {selected ? (
           <RecordEditor key={selected.id} rec={selected} editor={editor} secretsLabel={secretsLabel} onDeleted={() => select(null)} onDuplicate={async () => {
             const r = await c.create(kind, structuredClone(selected.data), { visibility: selected.visibility, gm: selected.gm && structuredClone(selected.gm) });

@@ -1,6 +1,6 @@
 # DaggerSpire
 
-A desktop campaign manager and virtual tabletop for **Daggerheart-compatible** play, for Windows and macOS (Linux builds too).
+A campaign manager and virtual tabletop for **Daggerheart-compatible** play, for Windows and macOS (Linux builds too), plus Android phones/tablets and iPhone/iPad.
 Create characters, build worlds, prepare adventures and run live sessions with your table, on one computer or
 online with friends on theirs.
 
@@ -35,6 +35,8 @@ open the repository's **Releases** page and download:
 - **Windows 10/11:** `DaggerSpire_2.0.0_x64-setup.exe` (or the `.msi`).
   Unsigned builds show a SmartScreen warning: **More info → Run anyway**.
 - **macOS 11+ (Apple Silicon and Intel):** `DaggerSpire_2.0.0_universal.dmg`, then drag DaggerSpire to Applications.
+- **Android 7+:** `DaggerSpire_2.0.0_android.apk`, opened on the phone.
+- **iPhone/iPad (iOS 14+):** through TestFlight once the Apple secrets are set up ([docs/BUILDING.md](docs/BUILDING.md#iphone-and-ipad)).
   Unsigned builds: the first time, right-click the app → **Open** → **Open**.
 - **Linux:** `.AppImage` or `.deb`.
 

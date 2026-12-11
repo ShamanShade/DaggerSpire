@@ -194,17 +194,21 @@ fn write_binary_file(path: String, data: String) -> R<()> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        // A second launch (e.g. clicking a daggerspire://join/CODE link) focuses the running window and hands it the link.
-        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.set_focus();
-            }
-            if let Some(link) = argv.iter().find(|a| a.starts_with("daggerspire://")) {
-                let _ = app.emit("deep-link", link.clone());
-            }
-        }))
+    let builder = tauri::Builder::default();
+    // A second launch (e.g. clicking a daggerspire://join/CODE link) focuses the running window and hands it the link.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+        if let Some(w) = app.get_webview_window("main") {
+            let _ = w.set_focus();
+        }
+        if let Some(link) = argv.iter().find(|a| a.starts_with("daggerspire://")) {
+            let _ = app.emit("deep-link", link.clone());
+        }
+    }));
+    builder
         .plugin(tauri_plugin_deep_link::init())
+        // Phones hand back content:// (Android) or sandboxed URLs (iOS) from file pickers; plugin-fs reads/writes those.
+        .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_websocket::init())
