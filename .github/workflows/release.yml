@@ -1,0 +1,69 @@
+# Builds the installers and attaches them to a draft GitHub Release:
+#   Windows: DaggerSpire_<version>_x64-setup.exe (NSIS) and DaggerSpire_<version>_x64_en-US.msi
+#   macOS:   DaggerSpire_<version>_universal.dmg (Apple Silicon + Intel)
+#   Linux:   .deb and .AppImage
+# Run it from Actions → "Release installers" → Run workflow, or push a tag like v2.0.0.
+# Code signing is optional; see docs/BUILDING.md for the secrets to add.
+name: Release installers
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ''
+          - platform: macos-latest
+            args: '--target universal-apple-darwin'
+          - platform: ubuntu-22.04
+            args: ''
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - name: Linux libraries for Tauri
+        if: matrix.platform == 'ubuntu-22.04'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev
+      - run: npm ci
+      - run: npm test
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional macOS signing & notarization (leave unset for unsigned builds).
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          projectPath: apps/desktop
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
+          releaseName: 'DaggerSpire v__VERSION__'
+          releaseBody: |
+            Download the installer for your computer below.
+            - **Windows:** `DaggerSpire_…_x64-setup.exe` (or the `.msi`). If SmartScreen warns, choose More info → Run anyway.
+            - **macOS (Apple Silicon and Intel):** `DaggerSpire_…_universal.dmg`. Unsigned builds: right-click the app → Open the first time.
+            - **Linux:** `.AppImage` or `.deb`.
+            To host a server for your group, see the README.
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}

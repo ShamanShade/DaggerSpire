@@ -1,16 +1,20 @@
 {
   "name": "daggerspire",
   "private": true,
+  "version": "2.0.0",
   "workspaces": [
     "packages/*",
     "apps/*"
   ],
   "scripts": {
     "srd": "node packages/core/scripts/build-srd.mjs",
-    "test": "node --test packages/core/test/*.test.ts apps/server/test/*.test.ts apps/app/test/*.test.ts",
+    "test": "node --test packages/core/test/*.test.ts apps/server/test/*.test.ts apps/desktop/test/*.test.ts",
+    "test:rust": "cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml",
     "server": "node apps/server/src/index.ts",
-    "app": "npm --workspace @daggerspire/app run start",
-    "web": "npm --workspace @daggerspire/app run web"
+    "dev": "npm --workspace @daggerspire/desktop run dev",
+    "app": "npm --workspace @daggerspire/desktop run app",
+    "bundle": "npm --workspace @daggerspire/desktop run bundle",
+    "typecheck": "npm --workspace @daggerspire/desktop run typecheck"
   },
   "engines": {
     "node": ">=22.18"

@@ -1,6 +1,7 @@
 **/node_modules
-apps/app/*
-!apps/app/package.json
+apps/desktop/*
+!apps/desktop/package.json
 **/dist
+**/target
 **/*.db*
 .git

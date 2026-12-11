@@ -1,6 +1,6 @@
 {
   "name": "@daggerspire/server",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,10 +9,12 @@
   },
   "dependencies": {
     "@daggerspire/core": "*",
-    "ws": "^8.23.1"
+    "ws": "^8.23.1",
+    "nodemailer": "^7.0.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "@types/ws": "^8.18.2"
+    "@types/ws": "^8.18.2",
+    "@types/nodemailer": "^6.4.17"
   }
 }

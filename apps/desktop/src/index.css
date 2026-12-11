@@ -1,0 +1,97 @@
+@import 'tailwindcss';
+@import '@fontsource/cinzel/500.css';
+@import '@fontsource/cinzel/700.css';
+@import '@fontsource-variable/inter';
+
+/* Theme tokens. Dark fantasy is the default; [data-theme=light] is parchment. --accent is user-customisable. */
+:root {
+  --bg: #121016;
+  --bg-2: #18151d;
+  --panel: #1e1a24;
+  --panel-2: #26212e;
+  --border: #3a3242;
+  --text: #ece3d0;
+  --muted: #a99c8a;
+  --faint: #6f6577;
+  --accent: #d4a446;
+  --accent-text: #1a1206;
+  --hope: #e8b23a;
+  --fear: #7b4fd6;
+  --danger: #d9534f;
+  --ok: #5cae74;
+  --shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  --texture: radial-gradient(ellipse at top, rgb(212 164 70 / 0.06), transparent 60%);
+  color-scheme: dark;
+}
+[data-theme='light'] {
+  --bg: #efe5cf;
+  --bg-2: #e8dcc2;
+  --panel: #faf4e6;
+  --panel-2: #f2e8d2;
+  --border: #d2c09b;
+  --text: #2b2118;
+  --muted: #6e5c45;
+  --faint: #a08e72;
+  --accent-text: #fffaf0;
+  --shadow: 0 8px 24px rgb(80 60 20 / 0.15);
+  --texture: radial-gradient(ellipse at top, rgb(255 255 255 / 0.5), transparent 60%);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg2: var(--bg-2);
+  --color-panel: var(--panel);
+  --color-panel2: var(--panel-2);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-text);
+  --color-hope: var(--hope);
+  --color-fear: var(--fear);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --font-display: 'Cinzel', Georgia, serif;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  background-image: var(--texture);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+input, textarea, [contenteditable], .selectable { user-select: text; }
+h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: 0.02em; }
+::selection { background: color-mix(in srgb, var(--accent) 40%, transparent); }
+* { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Rich text (notes, lore, SRD text) */
+.prose-ds { line-height: 1.6; }
+.prose-ds h1 { font-size: 1.5rem; margin: 0.8em 0 0.4em; }
+.prose-ds h2 { font-size: 1.25rem; margin: 0.8em 0 0.4em; }
+.prose-ds h3 { font-size: 1.05rem; margin: 0.8em 0 0.3em; }
+.prose-ds p { margin: 0.4em 0; }
+.prose-ds ul { list-style: disc; padding-left: 1.4em; }
+.prose-ds ol { list-style: decimal; padding-left: 1.4em; }
+.prose-ds a { color: var(--accent); text-decoration: underline; cursor: pointer; }
+.prose-ds blockquote { border-left: 3px solid var(--accent); padding-left: 0.8em; color: var(--muted); font-style: italic; }
+.prose-ds img { max-width: 100%; border-radius: 8px; }
+.prose-ds strong { color: color-mix(in srgb, var(--text) 85%, var(--accent)); }
+.ProseMirror { outline: none; min-height: 8rem; }
+.ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--faint); float: left; height: 0; pointer-events: none; }
+
+/* Dice */
+@keyframes tumble { 0% { transform: rotate(0) scale(0.6); opacity: 0.2; } 60% { transform: rotate(540deg) scale(1.12); } 100% { transform: rotate(720deg) scale(1); opacity: 1; } }
+.die-roll { animation: tumble 0.75s cubic-bezier(0.2, 0.8, 0.3, 1.05); }
+@keyframes pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+.pop { animation: pop 0.25s ease-out; }
+@media (prefers-reduced-motion: reduce) { .die-roll, .pop { animation: none; } }

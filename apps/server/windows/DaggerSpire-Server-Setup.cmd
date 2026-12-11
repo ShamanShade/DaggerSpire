@@ -9,7 +9,7 @@ exit /b
 
 # DaggerSpire server setup for Windows.
 # Installs Node.js, downloads DaggerSpire, runs the server in the background (and at every sign-in),
-# and gives it a permanent public https address with Tailscale Funnel so your website can reach it.
+# and gives it a permanent public https address with Tailscale Funnel so your players' DaggerSpire apps can reach it.
 # Safe to run again: it updates DaggerSpire to the newest version and keeps your data.
 
 $ErrorActionPreference = 'Stop'
@@ -72,26 +72,12 @@ try {
 
   # ---------------------------------------------------------------- 3. Run in the background, now and at sign-in
   Step '3/5  Starting the server'
-  # Optional AI helper: a Google Gemini or Anthropic API key, kept in your data folder and readable only by your account.
-  $KeyFile = Join-Path $Data 'anthropic-key.txt'
-  $GeminiFile = Join-Path $Data 'gemini-key.txt'
-  if (-not (Test-Path $KeyFile) -and -not (Test-Path $GeminiFile)) {
-    Write-Host 'Optional AI helper: paste a Google Gemini API key (free at aistudio.google.com/apikey)' -ForegroundColor Cyan
-    Write-Host 'or an Anthropic API key (console.anthropic.com), or just press Enter to skip.' -ForegroundColor Cyan
-    $apiKey = (Read-Host 'API key').Trim()
-    if ($apiKey) {
-      $target = if ($apiKey.StartsWith('sk-ant-')) { $KeyFile } else { $GeminiFile }
-      Set-Content -Path $target -Value $apiKey -Encoding ASCII
-      icacls $target /inheritance:r /grant:r "$($env:USERNAME):(R,W)" | Out-Null
-      Write-Host "AI helper key saved ($(if ($target -eq $KeyFile) { 'Anthropic' } else { 'Gemini' }))."
-    }
-  }
+  # (The AI assistant now runs in each GM's desktop app with their own key, so the server needs none.)
   @(
     "`$env:PORT = '$Port'",
     "`$env:HOST = '127.0.0.1'",  # only reachable through Tailscale, not your local network
     "`$env:DB_PATH = $(Quote (Join-Path $Data 'daggerspire.db'))",
-    "if (Test-Path $(Quote $KeyFile)) { `$env:ANTHROPIC_API_KEY = (Get-Content $(Quote $KeyFile) -Raw).Trim() }",
-    "if (Test-Path $(Quote $GeminiFile)) { `$env:GEMINI_API_KEY = (Get-Content $(Quote $GeminiFile) -Raw).Trim() }",
+    "`$env:DATA_DIR = $(Quote $Data)",
     "Set-Location $(Quote $App)",
     "node apps/server/src/index.ts *>> $(Quote (Join-Path $Data 'server.log'))"
   ) | Set-Content -Path $RunScript -Encoding UTF8
@@ -149,19 +135,17 @@ try {
   Write-Host '================================================================' -ForegroundColor Green
   Write-Host @"
 
-Last step (only the first time):
-  1. In the GitHub page that opens, add a variable named  API_URL  with the value  $url
-  2. Then go to Actions -> Deploy website -> Run workflow.
-Your website will then have accounts, sign-in and live campaigns.
+Last step: give your players this address. In the DaggerSpire desktop app they choose
+"Sign in to a server" (or Settings -> Application), paste it, and create an account.
+The first account created on a new server becomes its administrator, so make yours first.
 
 Good to know:
   - Players can only connect while this PC is on and awake.
   - The server starts by itself when you sign in to Windows.
   - Run this file again any time to update DaggerSpire. Your data stays in:
     $Data
-  - AI helper: to add or change the API key later, delete gemini-key.txt (or anthropic-key.txt) in that folder and run this file again.
+  - Upgrading from DaggerSpire 1.x: your accounts, characters and campaigns are imported automatically on first start.
 "@
-  Start-Process "https://github.com/$Repo/settings/variables/actions/new"
 }
 catch {
   Write-Host ''

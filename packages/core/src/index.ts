@@ -6,3 +6,6 @@ export * from './homebrew.ts';
 export * from './play.ts';
 export * from './maps.ts';
 export * from './session0.ts';
+export * from './records.ts';
+export * from './dice.ts';
+export * from './exchange.ts';

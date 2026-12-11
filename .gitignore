@@ -1,9 +1,8 @@
 node_modules/
-.expo/
 dist/
-web-build/
-ios/
-android/
+target/
+apps/desktop/src-tauri/gen/
+data/
 *.db
 *.db-*
 .env

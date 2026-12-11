@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2230"/><stop offset="1" stop-color="#121016"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc93"/><stop offset=".5" stop-color="#d4a446"/><stop offset="1" stop-color="#8a6420"/></linearGradient>
+    <linearGradient id="blade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff3cf"/><stop offset=".5" stop-color="#e6c06a"/><stop offset="1" stop-color="#a87b2c"/></linearGradient>
+    <radialGradient id="gem" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffd0e0"/><stop offset=".45" stop-color="#c2335a"/><stop offset="1" stop-color="#5a0f26"/></radialGradient>
+    <radialGradient id="glow" cx=".5" cy=".38" r=".5"><stop offset="0" stop-color="#d4a446" stop-opacity=".28"/><stop offset="1" stop-color="#d4a446" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#bg)"/>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#glow)"/>
+  <rect x="84" y="84" width="856" height="856" rx="182" fill="none" stroke="#d4a446" stroke-opacity=".55" stroke-width="10"/>
+  <!-- spire: a dagger standing point-up, its blade the tower -->
+  <path d="M512 150 L566 560 L512 600 L458 560 Z" fill="url(#blade)"/>
+  <path d="M512 150 L512 600 L458 560 Z" fill="#fff6dc" fill-opacity=".35"/>
+  <!-- tower windows on the blade -->
+  <path d="M512 330 l14 40 h-28 z M512 430 l16 46 h-32 z" fill="#3a2a18" fill-opacity=".55"/>
+  <!-- crossguard as battlements -->
+  <path d="M352 592 h320 l-26 52 h-268 z" fill="url(#gold)"/>
+  <path d="M352 592 h40 v-34 h36 v34 h168 v-34 h36 v34 h40 l-26 52 h-268 z" fill="url(#gold)"/>
+  <!-- grip -->
+  <rect x="486" y="644" width="52" height="150" rx="10" fill="#5a3b1c"/>
+  <path d="M486 670 h52 M486 700 h52 M486 730 h52 M486 760 h52" stroke="#c99a45" stroke-width="8"/>
+  <!-- pommel gem -->
+  <circle cx="512" cy="826" r="44" fill="url(#gold)"/>
+  <circle cx="512" cy="826" r="28" fill="url(#gem)"/>
+</svg>
