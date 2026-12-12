@@ -158,7 +158,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={cx('pop flex max-h-full w-full flex-col rounded-2xl border border-line bg-panel shadow-2xl', wide === 'xl' ? 'max-w-5xl' : wide ? 'max-w-3xl' : 'max-w-lg')}>
         <header className="flex items-center justify-between border-b border-line px-5 py-3">
           <h2 className="text-lg font-semibold">{title}</h2>
@@ -175,12 +175,12 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
 
 export function Tabs<T extends string>({ tabs, value, onChange, className }: { tabs: { id: T; label: ReactNode; hidden?: boolean }[]; value: T; onChange: (t: T) => void; className?: string }) {
   return (
-    <div className={cx('flex gap-1 border-b border-line', className)}>
+    <div className={cx('flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]', className)}>
       {tabs.filter((t) => !t.hidden).map((t) => (
         <button
           key={t.id}
           onClick={() => onChange(t.id)}
-          className={cx('-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors', value === t.id ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}
+          className={cx('-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors', value === t.id ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')}
         >
           {t.label}
         </button>

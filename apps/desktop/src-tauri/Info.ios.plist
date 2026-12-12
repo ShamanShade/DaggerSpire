@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>DaggerSpire uses your microphone for optional voice chat with your table.</string>
+  <key>NSCameraUsageDescription</key>
+  <string>DaggerSpire uses your camera for optional video chat with your table.</string>
+  <key>NSPhotoLibraryUsageDescription</key>
+  <string>DaggerSpire lets you pick images for maps, portraits and handouts.</string>
+  <key>UIFileSharingEnabled</key>
+  <true/>
+  <key>LSSupportsOpeningDocumentsInPlace</key>
+  <true/>
+</dict>
+</plist>

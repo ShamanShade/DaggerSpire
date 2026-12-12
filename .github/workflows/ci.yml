@@ -28,3 +28,77 @@ jobs:
       - run: npm run typecheck
       - run: npm --workspace @daggerspire/desktop run build
       - run: npm run test:rust
+
+  # Phones: Android APKs to download from the run; iOS needs Xcode, so a macOS runner
+  # type-checks the Rust side for iPhone and generates the Xcode project (gen/apple) as a download.
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: npm ci
+      # Same signing as the release workflow: your key from secrets, else a throwaway one.
+      - name: Signing key
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd apps/desktop/src-tauri/gen/android
+          if [ -n "$ANDROID_KEYSTORE" ]; then
+            echo "$ANDROID_KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+            ALIAS="$ANDROID_KEY_ALIAS"; PASS="$ANDROID_KEY_PASSWORD"
+          else
+            ALIAS=daggerspire; PASS="$(openssl rand -hex 16)"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$PASS" -keypass "$PASS" -dname "CN=DaggerSpire"
+          fi
+          printf 'keyAlias=%s\npassword=%s\nstoreFile=%s\n' "$ALIAS" "$PASS" "$RUNNER_TEMP/release.jks" > keystore.properties
+      - name: Release APKs (one for all phones, plus one per CPU type)
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          npm --workspace @daggerspire/desktop run tauri -- android build --apk
+          npm --workspace @daggerspire/desktop run tauri -- android build --apk --split-per-abi
+          mkdir apks && find apps/desktop/src-tauri/gen/android/app/build/outputs/apk -name '*-release.apk' -exec cp {} apks/ \;
+          ls -l apks
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apks
+          path: apks/
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml --target aarch64-apple-ios --lib
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Xcode project
+        run: |
+          npm ci
+          cd apps/desktop && npx tauri ios init --ci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-xcode-project
+          path: apps/desktop/src-tauri/gen/apple/

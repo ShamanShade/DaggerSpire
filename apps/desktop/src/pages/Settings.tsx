@@ -3,7 +3,7 @@ import { Settings as SettingsIcon, LogOut, RefreshCw, FolderOpen, DatabaseBackup
 import QRCode from 'qrcode';
 import { KIND_INFO, recordTitle, type CampaignRecord } from '@daggerspire/core';
 import { useApp, navigate } from '../lib/app.tsx';
-import { call, isTauri, openExternal, revealPath, type BackupMeta } from '../lib/native.ts';
+import { call, isMobile, isTauri, openExternal, revealPath, type BackupMeta } from '../lib/native.ts';
 import { DEFAULT_MODELS, askAi } from '../lib/ai.ts';
 import { Avatar, Badge, Button, Field, Input, PageHeader, Panel, Select, Tabs, Textarea, Toggle, bytes, timeAgo, useAction, useConfirm, useToast } from '../ui/kit.tsx';
 import { SignInForm } from './Welcome.tsx';
@@ -270,7 +270,7 @@ function AppSettings() {
       </Panel>
       <Panel title={<span className="flex items-center gap-2"><DatabaseBackup className="size-4" /> Backups on this computer</span>} actions={<Button size="sm" variant="primary" busy={busy} onClick={() => run(async () => { await call('backup_snapshot', { reason: 'manual' }); await load(); }, 'Backup saved.')}>Back up now</Button>} className="lg:col-span-2">
         <p className="mb-2 text-sm text-muted">A full copy of your local data is saved when the app starts and every 15 minutes while anything changes; the 20 newest automatic copies are kept, manual ones until you delete them.{info && <> Folder: <code className="selectable text-xs">{info.backupsDir}</code></>}</p>
-        {isTauri && info && <Button size="sm" variant="ghost" icon={<FolderOpen className="size-3.5" />} onClick={() => void revealPath(info.backupsDir)}>Show in folder</Button>}
+        {isTauri && !isMobile && info && <Button size="sm" variant="ghost" icon={<FolderOpen className="size-3.5" />} onClick={() => void revealPath(info.backupsDir)}>Show in folder</Button>}
         <div className="mt-2 max-h-72 overflow-y-auto">
           {backups.map((b) => (
             <div key={b.name} className="flex items-center gap-2 border-b border-line/50 py-1.5 text-sm">
