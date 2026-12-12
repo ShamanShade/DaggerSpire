@@ -8,7 +8,7 @@ import { CampaignProvider, useCampaign, useMaybeCampaign } from './lib/campaign.
 import { Feedback, Button, cx, Badge, Empty, useConfirm, useToast } from './ui/kit.tsx';
 import { NotificationBell, useNotifications, NotificationsProvider } from './pages/Social.tsx';
 import { Welcome } from './pages/Welcome.tsx';
-import { isMobile, isTauri } from './lib/native.ts';
+import { isMobile, isTauri, openExternal } from './lib/native.ts';
 
 const Dashboard = lazy(() => import('./pages/Dashboard.tsx'));
 const Campaigns = lazy(() => import('./pages/Campaigns.tsx'));
@@ -75,12 +75,30 @@ function Root() {
   );
 }
 
-/** Desktop only: on launch, look for a newer release on GitHub and offer to install it and restart. */
+/** On launch, look for a newer release on GitHub. Desktop installs it and restarts; Android opens the new APK. iOS updates via TestFlight. */
 function useAutoUpdate() {
   const confirm = useConfirm();
   const toast = useToast();
   useEffect(() => {
-    if (!isTauri || isMobile || import.meta.env.DEV) return;
+    if (!isTauri || import.meta.env.DEV) return;
+    if (isMobile) {
+      if (!/Android/i.test(navigator.userAgent)) return;
+      void (async () => {
+        try {
+          const update = await (await import('./lib/update.ts')).checkAndroidUpdate();
+          if (!update) return;
+          const ok = await confirm({
+            title: `DaggerSpire ${update.version} is available`,
+            body: <>You have {update.current}. Download the new version, then tap Install; your campaigns stay as they are.{update.notes && <p className="mt-2 whitespace-pre-line">{update.notes}</p>}</>,
+            confirm: 'Download update',
+          });
+          if (ok) await openExternal(update.apk);
+        } catch (e) {
+          console.warn('update check failed', e);
+        }
+      })();
+      return;
+    }
     void (async () => {
       try {
         const { check } = await import('@tauri-apps/plugin-updater');
