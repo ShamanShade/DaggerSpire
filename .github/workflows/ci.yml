@@ -102,3 +102,35 @@ jobs:
         with:
           name: ios-xcode-project
           path: apps/desktop/src-tauri/gen/apple/
+
+  # Puts the latest phone builds on one pre-release ("Mobile preview"), replacing the files each time.
+  mobile-release:
+    needs: [android, ios]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: Upload to the Mobile preview release
+        run: |
+          mkdir out
+          for f in android-apks/*.apk; do n=$(basename "$f" -release.apk); cp "$f" "out/DaggerSpire_android_${n#app-}.apk"; done
+          (cd ios-xcode-project && zip -qr ../out/DaggerSpire_ios_xcode_project.zip .)
+          ls -l out
+          SHA=${{ github.event.pull_request.head.sha || github.sha }}
+          NOTES="Test builds of the phone app from commit ${SHA:0:7}.
+
+          - Android: install DaggerSpire_android_universal.apk (works on every phone). The arm64 file is smaller and fits almost all recent phones.
+          - iPhone/iPad: unzip DaggerSpire_ios_xcode_project.zip on a Mac, open daggerspire.xcodeproj in Xcode, pick your Apple ID as the Team and press Run with your phone plugged in.
+
+          Signed with a temporary key: uninstall the old version before installing a newer one (export phone-only campaigns first)."
+          if gh release view mobile-preview >/dev/null 2>&1; then
+            gh release edit mobile-preview --target "$SHA" --notes "$NOTES"
+            gh release upload mobile-preview out/* --clobber
+          else
+            gh release create mobile-preview out/* --prerelease --target "$SHA" --title "Mobile preview (test builds)" --notes "$NOTES"
+          fi
