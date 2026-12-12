@@ -30,7 +30,7 @@ jobs:
       - run: npm run test:rust
 
   # Phones: Android APKs to download from the run; iOS needs Xcode, so a macOS runner
-  # type-checks the Rust side for iPhone and generates the Xcode project (gen/apple) as a download.
+  # builds the app for iPhone into a ready-to-open Xcode project (gen/apple) as a download.
   android:
     runs-on: ubuntu-24.04
     steps:
@@ -91,7 +91,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop/src-tauri
-      - run: cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml --target aarch64-apple-ios --lib
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -100,6 +99,28 @@ jobs:
         run: |
           npm ci
           cd apps/desktop && npx tauri ios init --ci
+      # Tauri's "Build Rust Code" Xcode step only works while `tauri ios dev/build` is running, so the zip
+      # could never build on its own. Build the app here, put it where Xcode links it, and drop that step.
+      - name: Make the Xcode project build on its own
+        working-directory: apps/desktop
+        run: |
+          npm run build
+          cargo build --manifest-path src-tauri/Cargo.toml --release --lib --target aarch64-apple-ios --features tauri/custom-protocol
+          cd src-tauri/gen/apple
+          for c in debug release; do
+            mkdir -p Externals/arm64/$c
+            cp ../../target/aarch64-apple-ios/release/libdaggerspire_lib.a Externals/arm64/$c/libapp.a
+          done
+          sed -i '' '/\/\* Build Rust Code \*\/,$/d' daggerspire.xcodeproj/project.pbxproj
+          mkdir -p assets && echo "Bundled resources (none yet)." > assets/README.txt
+          # What `tauri ios build` would add: permissions from Info.ios.plist and the daggerspire:// link.
+          P=daggerspire_iOS/Info.plist
+          /usr/libexec/PlistBuddy -c "Merge ../../Info.ios.plist" "$P"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" -c "Add :CFBundleURLTypes:0 dict" \
+            -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string daggerspire" "$P"
+          # Check: the stand-alone project compiles and links for iPhone (unsigned; the user signs in Xcode).
+          xcodebuild -quiet -project daggerspire.xcodeproj -scheme daggerspire_iOS -configuration debug \
+            -destination generic/platform=iOS -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build
       - uses: actions/upload-artifact@v4
         with:
           name: ios-xcode-project
@@ -127,7 +148,7 @@ jobs:
           NOTES="Test builds of the phone app from commit ${SHA:0:7}.
 
           - Android: install DaggerSpire_android_universal.apk (works on every phone). The arm64 file is smaller and fits almost all recent phones.
-          - iPhone/iPad: unzip DaggerSpire_ios_xcode_project.zip on a Mac, open daggerspire.xcodeproj in Xcode, pick your Apple ID as the Team and press Run with your phone plugged in.
+          - iPhone/iPad: unzip DaggerSpire_ios_xcode_project.zip on a Mac, open daggerspire.xcodeproj in Xcode, pick your Apple ID as the Team (Signing & Capabilities) and press Run with your phone plugged in. Real iPhone/iPad only (not the Simulator); Archive needs a paid Apple Developer account.
 
           Signed with a temporary key: uninstall the old version before installing a newer one (export phone-only campaigns first)."
           if gh release view mobile-preview >/dev/null 2>&1; then
