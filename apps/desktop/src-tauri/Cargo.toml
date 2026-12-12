@@ -1,6 +1,6 @@
 [package]
 name = "daggerspire"
-version = "2.0.0"
+version = "2.0.1"
 description = "DaggerSpire: campaign manager and virtual tabletop for Daggerheart-compatible play"
 authors = ["ShamanShade"]
 license = "MIT"
