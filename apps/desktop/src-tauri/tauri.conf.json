@@ -74,7 +74,7 @@
       ]
     },
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU1MTdBNzMwRTlEN0U3OTgKUldTWTU5ZnBNS2NYVldKQ1h5QjRZN1RSbU9wMGM5Q013enJQSTNqdGhCY25QV2dRbFJrOGVhVCsK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlENzE3RkVEMkVGQzE2NkEKUldScUZ2d3U3WDl4bmZSRWNKZXBUYnVSdjc5eUUvcDYxV083Rm1CMWJJWldTUGgvN05qd0h3UkYK",
       "endpoints": [
         "https://github.com/ShamanShade/DaggerSpire/releases/latest/download/latest.json"
       ],
