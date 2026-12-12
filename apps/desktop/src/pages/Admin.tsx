@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Shield, Ban, Check, Megaphone, Trash2 } from 'lucide-react';
+import { Shield, Ban, Check, KeyRound, Megaphone, Trash2 } from 'lucide-react';
 import { useApp } from '../lib/app.tsx';
 import { Badge, Button, Empty, Field, Input, PageHeader, Panel, SearchBox, Stat, Tabs, Textarea, bytes, timeAgo, useAction, useConfirm } from '../ui/kit.tsx';
 
@@ -50,6 +50,13 @@ function Users() {
   const load = () => remote.req('GET', `/api/admin/users?q=${encodeURIComponent(q)}`).then(setList);
   useEffect(() => void load(), [q]);
   const patch = (id: string, body: object) => run(() => remote.req('PATCH', `/api/admin/users/${id}`, body).then(load));
+  const resetPassword = async (u: any) => {
+    if (!(await ask({ title: `Reset ${u.name}'s password?`, body: 'Their current password stops working and they are signed out everywhere. You get a temporary password to give them.', confirm: 'Reset', danger: true }))) return;
+    await run(async () => {
+      const { password } = await remote.req('POST', `/api/admin/users/${u.id}/password`, {});
+      await ask({ title: `New password for ${u.name}`, body: <><p>Give them this password; they can change it in their account settings after signing in. It won't be shown again.</p><p className="selectable mt-3 rounded bg-black/20 px-3 py-2 font-mono text-lg">{password}</p></>, confirm: 'Done' });
+    });
+  };
   return (
     <Panel title="Accounts" actions={<SearchBox value={q} onChange={setQ} className="w-64" />} bodyClass="p-0">
       <table className="w-full text-sm">
@@ -64,6 +71,7 @@ function Users() {
               <td className="space-x-1">{u.is_admin ? <Badge tone="accent">admin</Badge> : null}{u.banned ? <Badge tone="danger">suspended</Badge> : null}{u.verified ? <Badge tone="ok">verified</Badge> : <Badge>unverified</Badge>}{u.totp_enabled ? <Badge>2FA</Badge> : null}</td>
               <td className="space-x-1 pr-4 text-right">
                 {!u.verified && <Button size="sm" variant="ghost" icon={<Check className="size-3.5" />} onClick={() => patch(u.id, { verified: true })}>Verify</Button>}
+                <Button size="sm" variant="ghost" icon={<KeyRound className="size-3.5" />} onClick={() => resetPassword(u)}>Reset password</Button>
                 <Button size="sm" variant="ghost" onClick={() => patch(u.id, { isAdmin: !u.is_admin })}>{u.is_admin ? 'Remove admin' : 'Make admin'}</Button>
                 <Button size="sm" variant={u.banned ? 'subtle' : 'ghost'} icon={<Ban className="size-3.5" />} onClick={async () => (u.banned || (await ask({ title: `Suspend ${u.name}?`, body: 'They are signed out everywhere and cannot sign in.', danger: true }))) && patch(u.id, { banned: !u.banned })}>{u.banned ? 'Unsuspend' : 'Suspend'}</Button>
               </td>

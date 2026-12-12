@@ -1195,6 +1195,16 @@ export function createApp(opts: AppOptions = {}) {
     audit(a.id, 'admin-user', `${id} ${JSON.stringify(ctx.body)}`);
     return { ok: true };
   });
+  route('POST', '/api/admin/users/:id/password', (ctx, [id]) => {
+    const a = admin(ctx);
+    if (!one('SELECT id FROM users WHERE id = ?', id)) throw new HttpError(404, 'No such user.');
+    const temp = token(9); // 12 characters, shown once to the admin to pass on
+    const { salt, hash } = hashPassword(temp);
+    run('UPDATE users SET salt = ?, hash = ? WHERE id = ?', salt, hash, id);
+    run('DELETE FROM sessions WHERE user_id = ?', id);
+    audit(a.id, 'admin-password-reset', id);
+    return { password: temp };
+  });
   route('GET', '/api/admin/reports', (ctx) => {
     admin(ctx);
     return q('SELECT r.*, a.name AS reporter_name, t.name AS target_name FROM reports r LEFT JOIN users a ON a.id = r.reporter_id LEFT JOIN users t ON t.id = r.target_user_id ORDER BY r.status = \'open\' DESC, r.created DESC LIMIT 200');
