@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "DaggerSpire",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "identifier": "com.shamanshade.daggerspire",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -54,7 +54,8 @@
     },
     "android": {
       "minSdkVersion": 24
-    }
+    },
+    "createUpdaterArtifacts": true
   },
   "plugins": {
     "deep-link": {
@@ -71,6 +72,15 @@
           "appLink": false
         }
       ]
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU1MTdBNzMwRTlEN0U3OTgKUldTWTU5ZnBNS2NYVldKQ1h5QjRZN1RSbU9wMGM5Q013enJQSTNqdGhCY25QV2dRbFJrOGVhVCsK",
+      "endpoints": [
+        "https://github.com/ShamanShade/DaggerSpire/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

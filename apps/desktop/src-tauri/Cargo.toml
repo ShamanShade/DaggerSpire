@@ -1,6 +1,6 @@
 [package]
 name = "daggerspire"
-version = "2.0.0"
+version = "2.0.1"
 description = "DaggerSpire: campaign manager and virtual tabletop for Daggerheart-compatible play"
 authors = ["ShamanShade"]
 license = "MIT"
@@ -31,6 +31,8 @@ base64 = "0.22"
 # Desktop only: phones always run one copy of the app.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = { version = "2.5", features = ["deep-link"] }
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 
 [dev-dependencies]
 tempfile = "3"

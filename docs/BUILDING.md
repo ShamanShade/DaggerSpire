@@ -103,6 +103,20 @@ Without the secrets the iOS job is skipped. On a Mac with Xcode you can also run
 (the install expires after 7 days): `cd apps/desktop && npx tauri ios init && npx tauri ios dev --open`, then pick your
 phone and your personal team in Xcode.
 
+## Auto-update (desktop)
+
+Installed Windows, macOS and Linux apps check GitHub for a newer release each time they start and offer
+"Update and restart". They read `latest.json` from the newest **published** (not draft, not pre-release) release,
+so an update reaches players when you click Publish on the draft that "Release installers" makes.
+Bump `version` in `apps/desktop/src-tauri/tauri.conf.json` before each release, or nothing will look newer.
+
+Updates are signed. The release workflow needs two repository secrets:
+`TAURI_SIGNING_PRIVATE_KEY` (the contents of the `.key` file) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+The matching public key is in `tauri.conf.json` → `plugins.updater.pubkey`. Keep a backup of the private key and
+password: if they are lost, installed copies can't accept updates and players must reinstall once.
+To replace the key: `npx tauri signer generate -w daggerspire-updater.key`, put the new `.pub` contents in the config,
+update both secrets. Phones don't auto-update this way: they get new versions from a fresh APK or TestFlight.
+
 ## Code signing (optional)
 
 Unsigned apps work but show warnings (SmartScreen on Windows; "unidentified developer" on macOS, where the first launch

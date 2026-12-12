@@ -5,10 +5,10 @@ import {
 } from 'lucide-react';
 import { AppProvider, navigate, useApp } from './lib/app.tsx';
 import { CampaignProvider, useCampaign, useMaybeCampaign } from './lib/campaign.tsx';
-import { Feedback, Button, cx, Badge, Empty } from './ui/kit.tsx';
+import { Feedback, Button, cx, Badge, Empty, useConfirm, useToast } from './ui/kit.tsx';
 import { NotificationBell, useNotifications, NotificationsProvider } from './pages/Social.tsx';
 import { Welcome } from './pages/Welcome.tsx';
-import { isTauri } from './lib/native.ts';
+import { isMobile, isTauri } from './lib/native.ts';
 
 const Dashboard = lazy(() => import('./pages/Dashboard.tsx'));
 const Campaigns = lazy(() => import('./pages/Campaigns.tsx'));
@@ -48,6 +48,7 @@ export default function App() {
 
 function Root() {
   const app = useApp();
+  useAutoUpdate();
   // daggerspire://join/CODE links from invitations.
   useEffect(() => {
     if (!isTauri) return;
@@ -72,6 +73,34 @@ function Root() {
       <Shell />
     </NotificationsProvider>
   );
+}
+
+/** Desktop only: on launch, look for a newer release on GitHub and offer to install it and restart. */
+function useAutoUpdate() {
+  const confirm = useConfirm();
+  const toast = useToast();
+  useEffect(() => {
+    if (!isTauri || isMobile || import.meta.env.DEV) return;
+    void (async () => {
+      try {
+        const { check } = await import('@tauri-apps/plugin-updater');
+        const update = await check();
+        if (!update) return;
+        const ok = await confirm({
+          title: `DaggerSpire ${update.version} is available`,
+          body: <>You have {update.currentVersion}. The update downloads, installs and restarts the app; your campaigns stay as they are.{update.body && <p className="mt-2 whitespace-pre-line">{update.body}</p>}</>,
+          confirm: 'Update and restart',
+        });
+        if (!ok) return;
+        toast('Downloading the update…');
+        await update.downloadAndInstall();
+        await (await import('@tauri-apps/plugin-process')).relaunch();
+      } catch (e) {
+        // Offline or no release yet: never block the app over this.
+        console.warn('update check failed', e);
+      }
+    })();
+  }, []);
 }
 
 const Loading = () => (

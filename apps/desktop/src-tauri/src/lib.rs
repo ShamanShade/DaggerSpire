@@ -205,6 +205,9 @@ pub fn run() {
             let _ = app.emit("deep-link", link.clone());
         }
     }));
+    // Desktop auto-update from GitHub Releases (phones update through their app store / a new APK).
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build()).plugin(tauri_plugin_process::init());
     builder
         .plugin(tauri_plugin_deep_link::init())
         // Phones hand back content:// (Android) or sandboxed URLs (iOS) from file pickers; plugin-fs reads/writes those.
