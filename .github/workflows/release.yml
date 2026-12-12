@@ -95,6 +95,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
@@ -125,7 +126,8 @@ jobs:
       - name: Build APK
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          npm --workspace @daggerspire/desktop run tauri -- android build --apk
+          # Maven Central rate-limits shared GitHub runners (HTTP 429), so retry with a pause.
+          for i in 1 2 3; do npm --workspace @daggerspire/desktop run tauri -- android build --apk && break; [ $i = 3 ] && exit 1; sleep 60; done
           VERSION=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           cp apps/desktop/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk "DaggerSpire_${VERSION}_android.apk"

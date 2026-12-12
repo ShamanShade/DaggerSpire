@@ -43,6 +43,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
@@ -70,8 +71,9 @@ jobs:
       - name: Release APKs (one for all phones, plus one per CPU type)
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          npm --workspace @daggerspire/desktop run tauri -- android build --apk
-          npm --workspace @daggerspire/desktop run tauri -- android build --apk --split-per-abi
+          # Maven Central rate-limits shared GitHub runners (HTTP 429), so retry with a pause.
+          for i in 1 2 3; do npm --workspace @daggerspire/desktop run tauri -- android build --apk && break; [ $i = 3 ] && exit 1; sleep 60; done
+          npm --workspace @daggerspire/desktop run tauri -- android build --apk --split-per-abi || { sleep 60; npm --workspace @daggerspire/desktop run tauri -- android build --apk --split-per-abi; }
           mkdir apks && find apps/desktop/src-tauri/gen/android/app/build/outputs/apk -name '*-release.apk' -exec cp {} apks/ \;
           ls -l apks
       - uses: actions/upload-artifact@v4
