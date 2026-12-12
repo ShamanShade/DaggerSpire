@@ -115,7 +115,7 @@ jobs:
           mkdir -p assets && echo "Bundled resources (none yet)." > assets/README.txt
           # What `tauri ios build` would add: permissions from Info.ios.plist and the daggerspire:// link.
           P=daggerspire_iOS/Info.plist
-          /usr/libexec/PlistBuddy -c "Merge ../../Info.ios.plist" "$P"
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" -c "Merge ../../Info.ios.plist" "$P"
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" -c "Add :CFBundleURLTypes:0 dict" \
             -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string daggerspire" "$P"
           # Check: the stand-alone project compiles and links for iPhone (unsigned; the user signs in Xcode).
