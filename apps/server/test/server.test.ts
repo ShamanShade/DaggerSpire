@@ -285,6 +285,13 @@ test('friends, messages and admin are separate from GM powers', async () => {
   await ok(`/api/admin/users/${outsider.id}`, { method: 'PATCH', token: gm.token, body: { banned: true } });
   assert.equal((await api('/api/me', { token: outsider.token })).status, 401);
   assert.equal((await api('/api/auth/login', { body: { email: 'outsider@example.com', password: 'correct horse' } })).status, 403);
+  // admin password reset: old password and sessions stop working, the temporary one signs in
+  const forgetful = await register('forgetful');
+  assert.equal((await api(`/api/admin/users/${forgetful.id}/password`, { token: p1.token, body: {} })).status, 403);
+  const { password: temp } = await ok(`/api/admin/users/${forgetful.id}/password`, { token: gm.token, body: {} });
+  assert.equal((await api('/api/me', { token: forgetful.token })).status, 401);
+  assert.equal((await api('/api/auth/login', { body: { email: 'forgetful@example.com', password: 'correct horse' } })).status, 401);
+  await ok('/api/auth/login', { body: { email: 'forgetful@example.com', password: temp } });
   const health = await ok('/api/admin/health', { token: gm.token });
   assert.ok(health.users >= 4);
   const dash = await ok('/api/me/dashboard', { token: p1.token });
