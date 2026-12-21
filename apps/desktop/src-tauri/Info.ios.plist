@@ -12,5 +12,7 @@
   <true/>
   <key>LSSupportsOpeningDocumentsInPlace</key>
   <true/>
+  <key>UIRequiresFullScreen</key>
+  <true/>
 </dict>
 </plist>
