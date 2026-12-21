@@ -17,7 +17,7 @@ type Editor<K extends RecordKind> = (p: { rec: CampaignRecord<K>; data: KindData
  * visibility, GM-only secrets, deletion (to the trash) and version history.
  */
 export function EntityWorkspace<K extends RecordKind>({
-  kind, filter, newData, editor, listExtra, sidebarTop, emptyText, groupBy, secretsLabel = 'GM-only secrets', newVisibility, playersCanCreate,
+  kind, filter, newData, editor, listExtra, sidebarTop, emptyText, groupBy, secretsLabel = 'GM-only secrets', newVisibility, playersCanCreate, sort,
 }: {
   kind: K;
   filter?: (r: CampaignRecord<K>) => boolean;
@@ -30,6 +30,8 @@ export function EntityWorkspace<K extends RecordKind>({
   secretsLabel?: string;
   newVisibility?: Visibility;
   playersCanCreate?: boolean;
+  /** Custom list order; groups then follow the order of their first item instead of A–Z. */
+  sort?: (a: CampaignRecord<K>, b: CampaignRecord<K>) => number;
 }) {
   const c = useCampaign();
   const app = useApp();
@@ -41,7 +43,7 @@ export function EntityWorkspace<K extends RecordKind>({
   const shown = all
     .filter((r) => !q || searchText(r).includes(q.toLowerCase()) || recordTitle(r).toLowerCase().includes(q.toLowerCase()))
     .filter((r) => !tag || ((r.data as { tags?: string[] }).tags ?? []).includes(tag))
-    .sort((a, b) => recordTitle(a).localeCompare(recordTitle(b)));
+    .sort(sort ?? ((a, b) => recordTitle(a).localeCompare(recordTitle(b))));
   const selectedId = app.route.query.get('id');
   const selected = selectedId ? c.get<K>(selectedId) : undefined;
   const canCreate = (c.isGm && c.can(KIND_INFO[kind].perm)) || ((playersCanCreate ?? KIND_INFO[kind].playersCreate) && c.campaign.role === 'player') || (c.isGm && !c.playerPreview);
@@ -56,7 +58,7 @@ export function EntityWorkspace<K extends RecordKind>({
     const r = await c.create(kind, (newData?.() ?? {}) as Partial<KindData[K]>, { visibility: vis });
     select(r.id);
   };
-  const groups = groupBy ? [...new Set(shown.map(groupBy))].sort() : [''];
+  const groups = groupBy ? (sort ? [...new Set(shown.map(groupBy))] : [...new Set(shown.map(groupBy))].sort()) : [''];
   return (
     <div className="grid h-[calc(100dvh-11rem)] min-h-[480px] gap-5 md:grid-cols-[300px_1fr]">
       <aside className={cx('min-h-0 flex-col rounded-xl border border-line bg-panel md:flex', selectedId ? 'hidden' : 'flex')}>

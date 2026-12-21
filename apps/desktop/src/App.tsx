@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import {
   LayoutDashboard, Swords, Users, UserRound, MessageSquare, Map, Scroll, Skull, BookOpen, NotebookPen, FileImage, Dices, FlaskConical,
-  CalendarClock, Menu, Settings as SettingsIcon, Palette, Bell, Volume2, ShieldCheck, Cog, ChevronDown, Home, Wifi, WifiOff, Eye, Sparkles, Crown, Monitor, Shield, Globe2, Loader2,
+  CalendarClock, Menu, Settings as SettingsIcon, Palette, Bell, Volume2, ShieldCheck, Cog, ChevronDown, Home, Wifi, WifiOff, Eye, Sparkles, Crown, Monitor, Shield, Globe2, Loader2, BookMarked,
 } from 'lucide-react';
 import { AppProvider, navigate, useApp } from './lib/app.tsx';
 import { CampaignProvider, useCampaign, useMaybeCampaign } from './lib/campaign.tsx';
@@ -19,6 +19,7 @@ const Overview = lazy(() => import('./pages/campaign/Overview.tsx'));
 const Party = lazy(() => import('./pages/campaign/Party.tsx'));
 const Encounters = lazy(() => import('./pages/campaign/Encounters.tsx'));
 const Tabletop = lazy(() => import('./pages/campaign/Tabletop.tsx'));
+const Story = lazy(() => import('./pages/campaign/Story.tsx'));
 const Quests = lazy(() => import('./pages/campaign/Quests.tsx'));
 const Npcs = lazy(() => import('./pages/campaign/Npcs.tsx'));
 const World = lazy(() => import('./pages/campaign/World.tsx'));
@@ -219,6 +220,7 @@ function CampaignRoutes({ page }: { page: string }) {
     case 'party': return <Page><Party /></Page>;
     case 'characters': return <Page><Characters campaign /></Page>;
     case 'encounters': return <Page wide><Encounters /></Page>;
+    case 'story': return <Page wide><Story /></Page>;
     case 'quests': return <Page><Quests /></Page>;
     case 'npcs': return <Page><Npcs /></Page>;
     case 'world': return <Page wide><World /></Page>;
@@ -269,6 +271,7 @@ function Sidebar({ open: navOpen, onClose }: { open: boolean; onClose: () => voi
               { to: `${base}/party`, label: 'Party', icon: <Users /> },
               { to: `${base}/characters`, label: 'Characters', icon: <UserRound /> },
               { to: `${base}/encounters`, label: 'Encounters', icon: <Swords />, gm: true },
+              { to: `${base}/story`, label: 'Story', icon: <BookMarked /> },
               { to: `${base}/quests`, label: 'Quests', icon: <Scroll /> },
               { to: `${base}/npcs`, label: 'NPCs', icon: <Skull /> },
               { to: `${base}/world`, label: 'World', icon: <Globe2 /> },
