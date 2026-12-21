@@ -11,7 +11,8 @@ import { diceSound } from './Dice.tsx';
 import { pickUpload } from '../lib/native.ts';
 
 type Tab = 'profile' | 'appearance' | 'notifications' | 'audio' | 'privacy' | 'app';
-export const APP_VERSION = '2.0.0';
+// Read from package.json at build time so the About box can't drift from the release.
+import { version as APP_VERSION } from '../../package.json';
 const REPO = 'ShamanShade/daggerspire';
 
 export default function SettingsPage({ tab = 'profile' }: { tab?: string }) {
