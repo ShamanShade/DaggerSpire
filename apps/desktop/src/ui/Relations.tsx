@@ -5,8 +5,8 @@ import { useCampaign } from '../lib/campaign.tsx';
 import { Button, Field, IconButton, Input, Modal, Select, cx } from './kit.tsx';
 import { openRecordLink } from './widgets.tsx';
 
-export const LINKABLE: RecordKind[] = ['npc', 'character', 'faction', 'location', 'event', 'quest', 'lore'];
-const KIND_COLOR: Partial<Record<RecordKind, string>> = { npc: '#d4a446', character: '#5cae74', faction: '#7b4fd6', location: '#3e8ed0', event: '#d9534f', quest: '#e8b23a', lore: '#a99c8a' };
+export const LINKABLE: RecordKind[] = ['npc', 'character', 'faction', 'location', 'event', 'quest', 'lore', 'story'];
+const KIND_COLOR: Partial<Record<RecordKind, string>> = { npc: '#d4a446', character: '#5cae74', faction: '#7b4fd6', location: '#3e8ed0', event: '#d9534f', quest: '#e8b23a', lore: '#a99c8a', story: '#c96f3b' };
 
 /** Relationship records touching one record, with a quick way to add more. */
 export function Relationships({ of, readOnly }: { of: Link; readOnly?: boolean }) {

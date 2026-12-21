@@ -58,6 +58,8 @@ export type LocationData = {
 };
 export type FactionData = { name: string; type: 'faction' | 'organization' | 'religion' | 'culture' | 'guild'; description: string; goals: string; image?: string; tags: string[] };
 export type LoreData = { title: string; category: string; body: string; tags: string[] };
+/** One part of the campaign's story: an act, chapter or beat, read in `act` then `order` order. */
+export type StoryData = { title: string; act: string; order: number; status: 'planned' | 'playing' | 'done'; summary: string; body: string; tags: string[] };
 export type EventData = { title: string; date: string; order: number; era?: string; body: string; tags: string[] };
 export type NoteData = {
   title: string; scope: 'personal' | 'character' | 'gm' | 'campaign' | 'session' | 'npc' | 'location' | 'quest' | 'lore';
@@ -95,7 +97,7 @@ export type CharacterData = Character & { portrait?: string; personality?: strin
 export type KindData = {
   character: CharacterData; npc: NpcData; quest: QuestData; location: LocationData; faction: FactionData; lore: LoreData;
   event: EventData; note: NoteData; handout: HandoutData; session: SessionData; encounter: EncounterData; scene: SceneData;
-  homebrew: HomebrewData; link: LinkData;
+  homebrew: HomebrewData; link: LinkData; story: StoryData;
 };
 export type RecordKind = keyof KindData;
 
@@ -114,6 +116,7 @@ export const KIND_INFO: Record<RecordKind, { label: string; plural: string; defa
   scene: { label: 'Scene', plural: 'Scenes', defaultVisibility: 'gm', playersCreate: false, perm: 'tabletop' },
   homebrew: { label: 'Homebrew entry', plural: 'Homebrew', defaultVisibility: 'party', playersCreate: true, perm: 'content' },
   link: { label: 'Relationship', plural: 'Relationships', defaultVisibility: 'gm', playersCreate: false, perm: 'content' },
+  story: { label: 'Story chapter', plural: 'Story', defaultVisibility: 'gm', playersCreate: false, perm: 'content' },
 };
 export const RECORD_KINDS = Object.keys(KIND_INFO) as RecordKind[];
 
@@ -258,6 +261,7 @@ export const BLANKS: { [K in RecordKind]: () => KindData[K] } = {
   }),
   homebrew: () => ({ collection: 'items', entry: {}, enabled: true, collectionName: 'My homebrew' }),
   link: () => ({ from: { kind: 'npc', id: '' }, to: { kind: 'npc', id: '' }, label: '' }),
+  story: () => ({ title: '', act: 'Act 1', order: 0, status: 'planned', summary: '', body: '', tags: [] }),
 };
 
 export function recordTitle(r: Pick<CampaignRecord, 'kind' | 'data'>): string {

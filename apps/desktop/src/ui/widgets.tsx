@@ -17,7 +17,7 @@ import type { Origin } from '../lib/backend.ts';
 export const recordHref = (kind: RecordKind, id: string) => `ds://${kind}/${id}`;
 const KIND_PAGE: Partial<Record<RecordKind, string>> = {
   npc: 'npcs', quest: 'quests', location: 'world', faction: 'world', lore: 'world', event: 'world', note: 'journal', handout: 'handouts',
-  session: 'sessions', encounter: 'encounters', scene: 'tabletop', character: 'characters', homebrew: 'homebrew',
+  session: 'sessions', encounter: 'encounters', scene: 'tabletop', character: 'characters', homebrew: 'homebrew', story: 'story',
 };
 export function openRecordLink(campaignKey: string, kind: RecordKind, id: string) {
   const page = KIND_PAGE[kind] ?? 'overview';
@@ -103,7 +103,7 @@ function LinkDialog({ open, onClose, onPick }: { open: boolean; onClose: () => v
   const [url, setUrl] = useState('');
   const results = useMemo(() => {
     if (!c) return [];
-    const kinds: RecordKind[] = ['npc', 'quest', 'location', 'faction', 'lore', 'event', 'character', 'note', 'handout', 'session'];
+    const kinds: RecordKind[] = ['story', 'npc', 'quest', 'location', 'faction', 'lore', 'event', 'character', 'note', 'handout', 'session'];
     return kinds.flatMap((k) => c.list(k)).filter((r) => recordTitle(r).toLowerCase().includes(q.toLowerCase())).slice(0, 30);
   }, [c, q]);
   return (

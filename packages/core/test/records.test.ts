@@ -115,3 +115,12 @@ test('roll visibility', () => {
   assert.equal(canSeeRoll({ userId: 'g', visibility: 'gm' }, p1), false);
   assert.ok(canSeeRoll({ userId: 'g', visibility: 'gm' }, co));
 });
+
+test('story chapters stay GM-only until revealed, and plot secrets never reach players', () => {
+  const ch = rec('story', { gm: { twist: 'the patron is the lich' } });
+  assert.equal(redact(ch, p1), null);
+  assert.equal(canWrite('story', 'p1', p1), false);
+  const told = redact({ ...ch, visibility: 'party' }, p1)!;
+  assert.equal(told.data.act, 'Act 1');
+  assert.equal(told.gm, undefined);
+});
