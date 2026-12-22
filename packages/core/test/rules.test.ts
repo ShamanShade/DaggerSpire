@@ -153,3 +153,7 @@ test('homebrew: a full custom class builds, and junk input is made safe', async 
   assert.equal(junk.attack.damage, '1d6 phy');
   assert.equal(normalize('items', { name: 'x'.repeat(5000), text: 1 }, 'i').name.length, 100);
 });
+
+test('rules text has no unresolved Foundry lookups', () => {
+  assert.equal(JSON.stringify(SRD).match(/@\w+[.[].{0,60}/)?.[0], undefined);
+});

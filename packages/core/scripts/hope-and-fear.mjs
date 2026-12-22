@@ -74,6 +74,11 @@ export function addHopeAndFear(data, foundryDir, slug) {
       .map((x) => x.description)
       .filter(Boolean)
       .join(' ')
+      .replace(/@Resolve\[([^\]|]*)[^\]]*\](?:\{([^}]*)\})?/g, (_, expr, label) => {
+        const value = expr.replace(/@item\.itemFeatures\.(\w+)\.config\.value/, (__, k) => item.system.itemFeatures[k]?.config?.value ?? '@item.tier').replace('@item.tier', item.system.tier);
+        const sum = value.split('+').reduce((n, x) => n + Number(x), 0);
+        return Number.isNaN(sum) ? label : `${sum >= 0 ? '+' : ''}${sum}`;
+      })
       .replace(/@Lookup\[@(item\.[\w.]+)([^\]]*)\](\{[^}]*\})?/g, (_, path, opts) => lookup(item, path, opts))
       .replace(/\u2212/g, '-');
     return { name: list.map((x) => x.name).join(', '), text };
@@ -193,6 +198,8 @@ export function addHopeAndFear(data, foundryDir, slug) {
     const s = c.system;
     const a = s.attack ?? {};
     const fs = (c.items ?? []).filter((i) => i.type === 'feature').map((i) => feature(i, c.name));
+    const horde = { '@system.typeData.hordeDamage': `**${s.typeData?.hordeDamage}**`, '@system.attackDamageType': a.damage?.main?.type?.includes('magical') ? 'magic' : 'physical' };
+    for (const f of fs) f.text = f.text.replace(/@system\.[\w.]+/g, (path) => horde[path] ?? path);
     const description = toMd(s.description);
     const exp = Object.values(s.experiences ?? {}).map((e) => `${e.name} ${e.value >= 0 ? '+' : ''}${e.value}`).join(', ');
     const th = s.damageThresholds ?? {};

@@ -1,5 +1,5 @@
 import type { Rng } from './rules.ts';
-import { BP_COST, battleBudget } from './play.ts';
+import { BP_COST, battleBudget, bpType } from './play.ts';
 import type { AdversaryDef } from './types.ts';
 
 /** Terrain palette: one character per cell in `CampaignMap.tiles`. '?' means unknown (fogged, in the players' copy). */
@@ -130,9 +130,9 @@ export function generateDungeon(name: string, cols: number, rows: number, rng: R
  * (Leader, Bruiser or Solo), then Standards and friends, topped up with a Minion group.
  */
 export function suggestEncounter(all: AdversaryDef[], pcs: number, partyTier: number, rng: Rng = Math.random): AdversaryDef[] {
-  const pool = all.filter((a) => a.tier === partyTier && BP_COST[a.type] !== undefined);
+  const pool = all.filter((a) => a.tier === partyTier && BP_COST[bpType(a.type)] !== undefined);
   const pick = (types: string[]) => {
-    const list = pool.filter((a) => types.includes(a.type));
+    const list = pool.filter((a) => types.includes(bpType(a.type)));
     return list.length ? list[Math.floor(rng() * list.length)] : null;
   };
   const chosen: AdversaryDef[] = [];
@@ -141,7 +141,7 @@ export function suggestEncounter(all: AdversaryDef[], pcs: number, partyTier: nu
   if (big && BP_COST[big.type] <= left()) chosen.push(big);
   for (let guard = 0; guard < 30 && left() >= 2; guard++) {
     const a = pick(['Standard', 'Skulk', 'Ranged', 'Horde', 'Support', 'Social']);
-    if (!a || BP_COST[a.type] > left()) break;
+    if (!a || BP_COST[bpType(a.type)] > left()) break;
     chosen.push(a);
   }
   const minion = pick(['Minion']);

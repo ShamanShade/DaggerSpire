@@ -187,6 +187,8 @@ export function companionStats(comp: Companion, c: Character, subclassRank: numb
 
 /** Battle Point cost per adversary type; Minions cost 1 per group as large as the party. */
 export const BP_COST: Record<string, number> = { Minion: 1, Social: 1, Support: 1, Horde: 2, Ranged: 2, Skulk: 2, Standard: 2, Leader: 3, Bruiser: 4, Solo: 5 };
+/** The SRD prints Hordes as "Horde (5/HP)"; they all cost the same. */
+export const bpType = (type: string) => type.split(' ')[0];
 export const BP_ADJUSTMENTS = {
   easier: { label: 'Easier or shorter fight', bp: -1, auto: false },
   moreDamage: { label: 'Adversaries deal +1d4 (or +2) damage', bp: -2, auto: false },
@@ -198,7 +200,7 @@ export const BP_ADJUSTMENTS = {
 export type BpAdjustment = keyof typeof BP_ADJUSTMENTS;
 
 export function battleBudget(pcs: number, partyTier: number, adversaries: { type: string; tier: number }[], chosen: BpAdjustment[] = []) {
-  const count = (t: string) => adversaries.filter((a) => a.type === t).length;
+  const count = (t: string) => adversaries.filter((a) => bpType(a.type) === t).length;
   const spent = Object.entries(BP_COST).reduce((sum, [type, cost]) => sum + (type === 'Minion' ? Math.ceil(count(type) / Math.max(1, pcs)) : cost * count(type)), 0);
   const auto: BpAdjustment[] = [];
   if (count('Solo') >= 2) auto.push('manySolos');
