@@ -59,7 +59,7 @@ export type LocationData = {
 export type FactionData = { name: string; type: 'faction' | 'organization' | 'religion' | 'culture' | 'guild'; description: string; goals: string; image?: string; tags: string[] };
 export type LoreData = { title: string; category: string; body: string; tags: string[] };
 /** One part of the campaign's story: an act, chapter or beat, read in `act` then `order` order. */
-export type StoryData = { title: string; act: string; order: number; status: 'planned' | 'playing' | 'done'; summary: string; body: string; tags: string[] };
+export type StoryData = { title: string; act: string; order: number; status: 'planned' | 'playing' | 'done'; summary: string; body: string; tags: string[]; /** Names the writer dismissed from the chapter's element list. */ ignoredNames?: string[] };
 export type EventData = { title: string; date: string; order: number; era?: string; body: string; tags: string[] };
 export type NoteData = {
   title: string; scope: 'personal' | 'character' | 'gm' | 'campaign' | 'session' | 'npc' | 'location' | 'quest' | 'lore';
@@ -218,6 +218,7 @@ export function redact<K extends RecordKind>(r: CampaignRecord<K>, v: Viewer): C
   if (r.kind === 'scene') out.data = playerScene(d as SceneData) as KindData[K];
   if (r.kind === 'encounter') out.data = playerEncounter(d as EncounterData) as KindData[K];
   if (r.kind === 'quest') out.data = playerQuest(d as QuestData) as KindData[K];
+  if (r.kind === 'story') out.data = { ...(d as StoryData), ignoredNames: undefined } as KindData[K];
   return out;
 }
 

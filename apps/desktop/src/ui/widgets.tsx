@@ -9,6 +9,7 @@ import { Button, IconButton, Modal, SearchBox, Select, cx, useAction } from './k
 import { useApp, navigate } from '../lib/app.tsx';
 import { useMaybeCampaign } from '../lib/campaign.tsx';
 import { pickUpload } from '../lib/native.ts';
+import { Autosaver, type SaveStatus } from '../lib/autosave.ts';
 import type { Origin } from '../lib/backend.ts';
 
 // ------------------------------------------------------------------ links between records
@@ -334,28 +335,17 @@ export function TagInput({ value, onChange, placeholder = 'Add tag…' }: { valu
   );
 }
 
-/** Debounced autosave for editors: calls save after the value stops changing. */
-export function useAutosave<T>(value: T, save: (v: T) => Promise<unknown> | void, delay = 700) {
-  const [state, setState] = useState<'saved' | 'pending' | 'saving' | 'error'>('saved');
-  const json = JSON.stringify(value);
-  const [last, setLast] = useState(json);
-  useEffect(() => {
-    if (json === last) return;
-    setState('pending');
-    const t = setTimeout(async () => {
-      setState('saving');
-      try {
-        await save(value);
-        setLast(json);
-        setState('saved');
-      } catch {
-        setState('error');
-      }
-    }, delay);
-    return () => clearTimeout(t);
-  }, [json]);
-  return state;
+/** Autosave for editors. Leaving the page saves whatever is still waiting. */
+export function useAutosaver<T>(value: T, save: (v: T) => Promise<unknown> | void, delay = 700) {
+  const [state, setState] = useState<SaveStatus>('saved');
+  const [saver] = useState(() => new Autosaver(value));
+  saver.save = save;
+  saver.onState = setState;
+  useEffect(() => saver.edit(value, delay), [JSON.stringify(value)]);
+  useEffect(() => () => void saver.flush(), []);
+  return [state, saver] as const;
 }
-export function SaveState({ state }: { state: 'saved' | 'pending' | 'saving' | 'error' }) {
+export const useAutosave = <T,>(...args: Parameters<typeof useAutosaver<T>>) => useAutosaver(...args)[0];
+export function SaveState({ state }: { state: SaveStatus }) {
   return <span className={cx('text-xs', state === 'error' ? 'text-danger' : 'text-faint')}>{state === 'saved' ? 'All changes saved' : state === 'error' ? 'Not saved — check your connection' : 'Saving…'}</span>;
 }

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Plus, Trash2, History, EyeOff, Copy, ChevronLeft } from 'lucide-react';
 import { KIND_INFO, recordTitle, searchText, type CampaignRecord, type KindData, type RecordKind, type Visibility } from '@daggerspire/core';
 import { useApp, navigate } from '../lib/app.tsx';
 import { useCampaign } from '../lib/campaign.tsx';
 import { Badge, Button, Empty, IconButton, Modal, SearchBox, cx, timeAgo, useConfirm, useToast } from './kit.tsx';
-import { RichText, SaveState, VisibilityBadge, VisibilityPicker, useAutosave } from './widgets.tsx';
+import { RichText, SaveState, VisibilityBadge, VisibilityPicker, useAutosaver } from './widgets.tsx';
 import { VersionHistory } from '../pages/characters/useCharacter.tsx';
 
 /** Lower-case a label for running text, but keep acronyms like NPC. */
@@ -116,21 +116,27 @@ export function EntityWorkspace<K extends RecordKind>({
   );
 }
 
+/** The parts of a record its editor changes; `rev` and dates stay out so saving never looks like another edit. */
+const contentOf = <K extends RecordKind>({ data, gm, visibility, sharedWith }: CampaignRecord<K>) => ({ data, gm, visibility, sharedWith });
+
 function RecordEditor<K extends RecordKind>({ rec, editor, secretsLabel, onDeleted, onDuplicate, ask }: { rec: CampaignRecord<K>; editor: Editor<K>; secretsLabel: string; onDeleted: () => void; onDuplicate: () => void; ask: ReturnType<typeof useConfirm> }) {
   const c = useCampaign();
   const toast = useToast();
   const readOnly = !c.canEdit(rec);
   const [draft, setDraft] = useState(rec);
   const [history, setHistory] = useState(false);
-  // Remote edits by someone else replace the draft when we have nothing unsaved.
-  useEffect(() => {
-    if (rec.rev !== draft.rev && JSON.stringify(rec.data) !== JSON.stringify(draft.data)) setDraft(rec);
-  }, [rec.rev]);
-  const state = useAutosave(draft, async (d) => {
-    if (readOnly) return;
-    const saved = await c.save(d);
-    setDraft((cur) => ({ ...cur, rev: saved.rev }));
+  const deleted = useRef(false);
+  const [state, saver] = useAutosaver(contentOf(draft), async (content) => {
+    if (readOnly || deleted.current) return;
+    await c.save({ ...rec, ...content });
   });
+  // Someone else's edits replace the draft only when we have nothing unsaved. Live events can arrive late, so older ones are skipped.
+  const seen = useRef(rec.rev);
+  useEffect(() => {
+    if (rec.rev < seen.current) return;
+    seen.current = rec.rev;
+    if (saver.adopt(contentOf(rec))) setDraft(rec);
+  }, [rec, state]);
   const set = (patch: Partial<KindData[K]>) => setDraft((d) => ({ ...d, data: { ...d.data, ...patch } }));
   const secrets = String((draft.gm as { secrets?: string } | undefined)?.secrets ?? '');
   return (
@@ -148,6 +154,7 @@ function RecordEditor<K extends RecordKind>({ rec, editor, secretsLabel, onDelet
             <IconButton label="History" onClick={() => setHistory(true)}><History className="size-4" /></IconButton>
             <IconButton label="Delete" onClick={async () => {
               if (!(await ask({ title: `Delete “${recordTitle(rec)}”?`, body: 'It goes to the campaign trash (Overview → Backups & export) and can be restored.', danger: true, confirm: 'Delete' }))) return;
+              deleted.current = true; // a waiting autosave would bring it back
               await c.remove(rec);
               toast('Moved to the trash.');
               onDeleted();
