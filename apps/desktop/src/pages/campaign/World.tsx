@@ -58,7 +58,7 @@ function LocationEditor({ id, data, set, readOnly }: { id: string; data: Locatio
   const quests = c.list('quest').filter((q) => q.data.locationId === id);
   return (
     <div className="space-y-4">
-      <div className="flex gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row">
         <ImagePicker value={data.image} onChange={(image) => set({ image })} label={data.type === 'world' || data.type === 'region' ? 'Map image' : 'Image'} className="h-32 w-48" />
         <div className="grid flex-1 gap-3 sm:grid-cols-2">
           <Field label="Name" className="sm:col-span-2"><Input disabled={readOnly} value={data.name} onChange={(e) => set({ name: e.target.value })} className="font-display text-lg" /></Field>
@@ -85,7 +85,7 @@ function FactionEditor({ id, data, set, readOnly }: { id: string; data: FactionD
   const members = c.list('npc').filter((n) => n.data.factionId === id);
   return (
     <div className="space-y-4">
-      <div className="flex gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row">
         <ImagePicker value={data.image} onChange={(image) => set({ image })} label="Emblem" className="size-28" />
         <div className="grid flex-1 gap-3 sm:grid-cols-2">
           <Field label="Name" className="sm:col-span-2"><Input disabled={readOnly} value={data.name} onChange={(e) => set({ name: e.target.value })} className="font-display text-lg" /></Field>

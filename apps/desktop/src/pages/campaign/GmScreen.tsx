@@ -44,7 +44,7 @@ export default function GmScreen() {
           </div>
           <Panel title="Party at a glance">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm max-md:min-w-[860px] [&_th]:pr-3 [&_td]:pr-3">
                 <thead className="text-left text-xs uppercase text-muted"><tr><th className="py-1">Character</th><th>Evasion</th><th>Thresholds</th><th>HP</th><th>Stress</th><th>Hope</th><th>Armor</th><th>Conditions</th></tr></thead>
                 <tbody>
                   {c.list('character').map((p) => {

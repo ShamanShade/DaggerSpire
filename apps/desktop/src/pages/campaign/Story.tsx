@@ -5,6 +5,7 @@ import { useCampaign } from '../../lib/campaign.tsx';
 import { Badge, Button, Empty, Field, Input, PageHeader, Panel, Select } from '../../ui/kit.tsx';
 import { EntityWorkspace } from '../../ui/EntityWorkspace.tsx';
 import { RichText, RichView, TagInput, VisibilityBadge } from '../../ui/widgets.tsx';
+import { StoryElements } from '../../ui/StoryElements.tsx';
 import { Relationships } from '../../ui/Relations.tsx';
 
 const STATUS: Record<StoryData['status'], string> = { planned: 'Planned', playing: 'Being played', done: 'Told' };
@@ -39,6 +40,7 @@ export default function Story() {
               </div>
               <Field label="Summary"><Input disabled={readOnly} value={data.summary} onChange={(e) => set({ summary: e.target.value })} placeholder="One line: what this chapter is about" /></Field>
               {readOnly ? <RichView html={data.body} /> : <RichText value={data.body} onChange={(body: string) => set({ body })} minHeight={260} placeholder="The story of this chapter: scenes, beats, what the party should feel…" />}
+              {!readOnly && c.isGm && <StoryElements id={rec.id} data={data} set={set} />}
               <Relationships of={{ kind: 'story', id: rec.id }} readOnly={readOnly} />
             </div>
           )}

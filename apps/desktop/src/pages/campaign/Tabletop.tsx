@@ -61,7 +61,7 @@ export default function Tabletop() {
                   {s.id === active && <Badge tone="ok"><Radio className="size-3" />Live</Badge>}
                   <VisibilityBadge v={s.visibility} />
                   {c.isGm && (
-                    <IconButton label="Duplicate" className="size-6 opacity-0 group-hover:opacity-100" onClick={async () => { const r = await c.create('scene', { ...structuredClone(s.data), name: `${s.data.name} (copy)` }); navigate(`/c/${c.key}/tabletop?id=${r.id}`); }}><Copy className="size-3.5" /></IconButton>
+                    <IconButton label="Duplicate" className="size-6 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100" onClick={async () => { const r = await c.create('scene', { ...structuredClone(s.data), name: `${s.data.name} (copy)` }); navigate(`/c/${c.key}/tabletop?id=${r.id}`); }}><Copy className="size-3.5" /></IconButton>
                   )}
                 </div>
               ))}
@@ -163,7 +163,7 @@ function Board({ rec }: { rec: CampaignRecord<'scene'> }) {
   };
 
   const onDown = (e: Konva.KonvaEventObject<PointerEvent>) => {
-    if (e.evt.button === 1 || tool === 'pan') return;
+    if (e.evt.button === 1 || !e.evt.isPrimary || tool === 'pan') return;
     const onEmpty = e.target === stage.current || e.target.name() === 'bg';
     const p = point();
     if ((tool === 'reveal' || tool === 'hide') && gm) {
@@ -210,6 +210,31 @@ function Board({ rec }: { rec: CampaignRecord<'scene'> }) {
     const scale = Math.max(0.1, Math.min(4, old * (e.evt.deltaY > 0 ? 0.9 : 1.1)));
     setView({ scale, x: p.x - ((p.x - view.x) / old) * scale, y: p.y - ((p.y - view.y) / old) * scale });
   };
+  // Two fingers zoom and move the map, whatever tool is picked; anything the first finger began is dropped.
+  const pinch = useRef<{ d: number; x: number; y: number } | null>(null);
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length < 2) return;
+    const [a, b] = [e.touches[0], e.touches[1]];
+    const box = wrap.current!.getBoundingClientRect();
+    const now = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, x: (a.clientX + b.clientX) / 2 - box.left, y: (a.clientY + b.clientY) / 2 - box.top };
+    const last = pinch.current;
+    pinch.current = now;
+    if (!last) {
+      stage.current?.stopDrag();
+      stage.current?.find((n: Konva.Node) => n.isDragging()).forEach((n) => n.stopDrag());
+      setDraft(null);
+      setRuler(null);
+      if (painting.current) {
+        painting.current = false;
+        setLocal(s);
+      }
+      return;
+    }
+    setView((v) => {
+      const scale = Math.max(0.1, Math.min(4, (v.scale * now.d) / last.d));
+      return { scale, x: now.x - ((last.x - v.x) / v.scale) * scale, y: now.y - ((last.y - v.y) / v.scale) * scale };
+    });
+  };
   const moveToken = async (t: Token, x: number, y: number) => {
     const nx = snap(x, grid.offsetX), ny = snap(y, grid.offsetY);
     setLocal((l) => ({ ...l, tokens: l.tokens.map((k) => (k.id === t.id ? { ...k, x: nx, y: ny } : k)) }));
@@ -245,7 +270,7 @@ function Board({ rec }: { rec: CampaignRecord<'scene'> }) {
         <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="ml-1 size-7 cursor-pointer rounded border border-line bg-transparent" title="Colour" />
         {(tool === 'reveal' || tool === 'hide') && <Select value={String(brush)} onChange={(e) => setBrush(Number(e.target.value))} className="w-24">{[1, 2, 3, 5].map((b) => <option key={b} value={b}>Brush {b}</option>)}</Select>}
         {gm && <Button size="sm" variant={gmLayer ? 'fear' : 'ghost'} icon={<Layers className="size-3.5" />} onClick={() => setGmLayer(!gmLayer)} title="New drawings and pins go on the GM-only layer">{gmLayer ? 'GM layer' : 'Player layer'}</Button>}
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0">
           {gm && <Button size="sm" icon={<Users className="size-3.5" />} onClick={() => setAddToken(true)}>Add token</Button>}
           {gm && local.fog.enabled && <Button size="sm" variant="ghost" onClick={async () => (await ask({ title: 'Reveal the whole map?' })) && save({ ...local, fog: { ...local.fog, revealed: allCells(local) } })}>Reveal all</Button>}
           {gm && <Button size="sm" variant="ghost" onClick={async () => (await ask({ title: 'Clear all player drawings?' })) && save({ ...local, drawings: local.drawings.filter((d) => d.layer === 'gm') })}>Clear drawings</Button>}
@@ -262,7 +287,7 @@ function Board({ rec }: { rec: CampaignRecord<'scene'> }) {
           {gm && <IconButton label="Scene settings" onClick={() => setSettings(true)}><Settings2 className="size-4" /></IconButton>}
         </div>
       </div>
-      <div ref={wrap} className={cx('relative min-h-0 flex-1 touch-none bg-[#0b0a0e]', tool === 'pan' ? 'cursor-grab' : tool === 'select' ? 'cursor-default' : 'cursor-crosshair')}>
+      <div ref={wrap} onTouchMove={onTouchMove} onTouchEnd={() => (pinch.current = null)} onTouchCancel={() => (pinch.current = null)} className={cx('relative min-h-0 flex-1 touch-none bg-[#0b0a0e]', tool === 'pan' ? 'cursor-grab' : tool === 'select' ? 'cursor-default' : 'cursor-crosshair')}>
         <Stage
           ref={stage}
           width={size.w}

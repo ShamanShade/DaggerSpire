@@ -86,7 +86,7 @@ export function RelationshipGraph({ height = 560, kinds }: { height?: number; ki
   const [, tick] = useState(0);
   const [drag, setDrag] = useState<string | null>(null);
   const svg = useRef<SVGSVGElement>(null);
-  const W = 1000;
+  const W = window.innerWidth < 640 ? 420 : 1000; // phones: fewer units across keeps the names readable
   const H = height;
   useEffect(() => {
     for (const n of nodes) if (!pos.current.has(n.id)) pos.current.set(n.id, { x: W / 2 + (Math.random() - 0.5) * 400, y: H / 2 + (Math.random() - 0.5) * 300, vx: 0, vy: 0 });
@@ -164,7 +164,7 @@ export function RelationshipGraph({ height = 560, kinds }: { height?: number; ki
             if (!p) return null;
             return (
               <g key={n.id} transform={`translate(${p.x},${p.y})`} opacity={visible(n) ? 1 : 0.2} className="cursor-pointer" onPointerDown={(e) => { (e.target as Element).setPointerCapture?.(e.pointerId); setDrag(n.id); }} onDoubleClick={() => openRecordLink(c.key, n.kind, n.id)}>
-                <circle r={16} fill={KIND_COLOR[n.kind] ?? '#888'} stroke="var(--bg)" strokeWidth={3} />
+                <circle className="touch-none" r={16} fill={KIND_COLOR[n.kind] ?? '#888'} stroke="var(--bg)" strokeWidth={3} />
                 <text y={32} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--text)">{recordTitle(n)}</text>
               </g>
             );

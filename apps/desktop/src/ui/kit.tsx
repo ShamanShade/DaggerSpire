@@ -12,8 +12,8 @@ export function Button({ variant = 'subtle', size = 'md', icon, busy, className,
       disabled={disabled || busy}
       className={cx(
         'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap',
-        size === 'sm' && 'h-7 px-2.5 text-xs',
-        size === 'md' && 'h-9 px-3.5 text-sm',
+        size === 'sm' && 'h-7 px-2.5 text-xs pointer-coarse:h-9',
+        size === 'md' && 'h-9 px-3.5 text-sm pointer-coarse:h-10',
         size === 'lg' && 'h-11 px-5 text-base',
         variant === 'primary' && 'bg-accent text-accent-ink hover:brightness-110 shadow-sm',
         variant === 'subtle' && 'bg-panel2 text-ink border border-line hover:border-accent/60',
@@ -32,7 +32,7 @@ export function Button({ variant = 'subtle', size = 'md', icon, busy, className,
 
 export function IconButton({ label, children, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (
-    <button {...rest} title={label} aria-label={label} className={cx('inline-flex size-8 items-center justify-center rounded-lg text-muted hover:bg-panel2 hover:text-ink disabled:opacity-40', className)}>
+    <button {...rest} title={label} aria-label={label} className={cx('inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted pointer-coarse:size-10 hover:bg-panel2 hover:text-ink disabled:opacity-40', className)}>
       {children}
     </button>
   );
@@ -44,7 +44,7 @@ export const Textarea = ({ className, ...p }: TextareaHTMLAttributes<HTMLTextAre
 export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <div className={cx('relative', className)}>
-      <select {...p} className={cx(inputCls, 'h-9 appearance-none pr-8')}>
+      <select {...p} className={cx(inputCls, 'h-9 appearance-none py-0! pr-8')}>
         {children}
       </select>
       <ChevronDown className="pointer-events-none absolute right-2.5 top-2.5 size-4 text-muted" />
@@ -107,7 +107,7 @@ export function PageHeader({ title, subtitle, actions, icon }: { title: ReactNod
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="flex items-center gap-3">
-        {icon && <div className="flex size-10 items-center justify-center rounded-xl bg-accent/15 text-accent">{icon}</div>}
+        {icon && <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">{icon}</div>}
         <div>
           <h1 className="text-2xl font-bold text-ink">{title}</h1>
           {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
@@ -223,7 +223,7 @@ export function Pips({ total, marked, onChange, tone = 'accent', label, disabled
             disabled={disabled || isCrossed || !onChange}
             title={isCrossed ? 'Scarred' : `${label ?? ''} ${i + 1}`}
             onClick={() => onChange?.(on && i === marked - 1 ? i : i + 1)}
-            className={cx('size-5 rounded-md border transition-all', on ? colors[tone] : 'border-line bg-bg2 hover:border-muted', isCrossed && 'opacity-40 line-through bg-[repeating-linear-gradient(45deg,var(--border)_0_2px,transparent_2px_5px)]')}
+            className={cx('size-5 rounded-md border transition-all', onChange && !disabled && 'pointer-coarse:size-8', on ? colors[tone] : 'border-line bg-bg2 hover:border-muted', isCrossed && 'opacity-40 line-through bg-[repeating-linear-gradient(45deg,var(--border)_0_2px,transparent_2px_5px)]')}
           />
         );
       })}
