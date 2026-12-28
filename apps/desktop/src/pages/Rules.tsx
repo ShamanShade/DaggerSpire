@@ -60,18 +60,18 @@ export default function Rules() {
       <PageHeader title="Rules Reference" icon={<BookOpen />} subtitle="Daggerheart SRD content and your enabled homebrew. Open it beside the tabletop any time." />
       <div className="grid gap-5 lg:grid-cols-[220px_1fr]">
         <aside className="space-y-4">
-          <div className="space-y-0.5">
-            {CATS.map((x) => <button key={x.id} onClick={() => (setCat(x.id), setQ(''), setOpen(null))} className={cx('block w-full rounded-lg px-3 py-1.5 text-left text-sm', cat === x.id && !term ? 'bg-accent/15 text-ink' : 'text-muted hover:bg-panel2')}>{x.label}</button>)}
+          <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] lg:block lg:space-y-0.5">
+            {CATS.map((x) => <button key={x.id} onClick={() => (setCat(x.id), setQ(''), setOpen(null))} className={cx('block shrink-0 rounded-lg px-3 py-1.5 text-left text-sm lg:w-full', cat === x.id && !term ? 'bg-accent/15 text-ink' : 'text-muted hover:bg-panel2')}>{x.label}</button>)}
           </div>
           {bm.length > 0 && <div><div className="mb-1 flex items-center gap-1 px-2 text-[10px] font-bold uppercase tracking-widest text-faint"><Bookmark className="size-3" />Bookmarks</div>{bm.map((k) => byKey(k)).filter(Boolean).map((e) => <button key={key(e!)} onClick={() => show(e!)} className="block w-full truncate rounded px-3 py-1 text-left text-xs text-muted hover:text-ink">{e!.name}</button>)}</div>}
-          {recent.length > 0 && <div><div className="mb-1 flex items-center gap-1 px-2 text-[10px] font-bold uppercase tracking-widest text-faint"><Clock className="size-3" />Recent</div>{recent.map((k) => byKey(k)).filter(Boolean).map((e) => <button key={key(e!)} onClick={() => show(e!)} className="block w-full truncate rounded px-3 py-1 text-left text-xs text-muted hover:text-ink">{e!.name}</button>)}</div>}
+          {recent.length > 0 && <div className="max-lg:hidden"><div className="mb-1 flex items-center gap-1 px-2 text-[10px] font-bold uppercase tracking-widest text-faint"><Clock className="size-3" />Recent</div>{recent.map((k) => byKey(k)).filter(Boolean).map((e) => <button key={key(e!)} onClick={() => show(e!)} className="block w-full truncate rounded px-3 py-1 text-left text-xs text-muted hover:text-ink">{e!.name}</button>)}</div>}
         </aside>
         <div className="min-w-0 space-y-4">
           <div className="flex flex-wrap gap-2">
-            <SearchBox value={q} onChange={setQ} placeholder="Search everything: names, abilities, keywords…" className="min-w-72 flex-1" />
-            <Select value={String(tier)} onChange={(e) => setTier(Number(e.target.value))} className="w-32"><option value="0">Any tier/level</option>{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((t) => <option key={t} value={t}>{t}</option>)}</Select>
-            <Select value={domain} onChange={(e) => setDomain(e.target.value)} className="w-36"><option value="">Any domain</option>{domains.map((d) => <option key={d}>{d}</option>)}</Select>
-            <Select value={cls} onChange={(e) => setCls(e.target.value)} className="w-36"><option value="">Any class</option>{data.classes.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
+            <SearchBox value={q} onChange={setQ} placeholder="Search everything: names, abilities, keywords…" className="min-w-full flex-1 sm:min-w-72" />
+            <Select value={String(tier)} onChange={(e) => setTier(Number(e.target.value))} className="flex-1 sm:w-32 sm:flex-none"><option value="0">Any tier/level</option>{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((t) => <option key={t} value={t}>{t}</option>)}</Select>
+            <Select value={domain} onChange={(e) => setDomain(e.target.value)} className="flex-1 sm:w-36 sm:flex-none"><option value="">Any domain</option>{domains.map((d) => <option key={d}>{d}</option>)}</Select>
+            <Select value={cls} onChange={(e) => setCls(e.target.value)} className="flex-1 sm:w-36 sm:flex-none"><option value="">Any class</option>{data.classes.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
           </div>
           {open ? (
             <div>

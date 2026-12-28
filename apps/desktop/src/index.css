@@ -72,6 +72,10 @@ body {
 }
 /* Phones zoom into inputs under 16px; keep forms at 16px on touch screens. */
 @media (pointer: coarse) { input, textarea, select { font-size: 16px; } }
+/* The keyboard leaves little room: hide the bottom bar while typing. */
+@media (pointer: coarse) { body:has(input:focus, textarea:focus, .ProseMirror:focus) .bottom-nav { display: none; } }
+/* Let grid cells shrink, so one wide child can't push a page off the side of a phone. */
+:where(.grid) > * { min-width: 0; }
 input, textarea, [contenteditable], .selectable { user-select: text; }
 h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: 0.02em; }
 ::selection { background: color-mix(in srgb, var(--accent) 40%, transparent); }

@@ -85,12 +85,12 @@ export function StoryElements({ id, data, set }: { id: string; data: StoryData; 
               <div className="mb-1 text-xs font-semibold text-muted">{ELEMENT_KINDS[k]}</div>
               {have.length > 0 && <div className="mb-1 flex flex-wrap gap-1">{have.map((r) => <RecordChip key={r.id} rec={r} />)}</div>}
               {add.map((e) => (
-                <div key={e.name} className="flex items-center gap-2 py-0.5 text-sm">
-                  <div className="min-w-0 flex-1">
+                <div key={e.name} className="flex flex-wrap items-center gap-2 py-1 text-sm sm:flex-nowrap sm:py-0.5">
+                  <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
                     <span className="font-medium">{e.name}</span>
                     <div className="truncate text-xs text-faint">{e.context}</div>
                   </div>
-                  <Select aria-label={`Category for ${e.name}`} className="w-28" value={e.kind} onChange={(ev) => setMoved((m) => ({ ...m, [e.name]: ev.target.value as ElementKind }))}>
+                  <Select aria-label={`Category for ${e.name}`} className="flex-1 sm:w-28 sm:flex-none" value={e.kind} onChange={(ev) => setMoved((m) => ({ ...m, [e.name]: ev.target.value as ElementKind }))}>
                     {KINDS.map((x) => <option key={x} value={x}>{ELEMENT_KINDS[x]}</option>)}
                   </Select>
                   <Button size="sm" disabled={busy} onClick={() => void run(() => file(e))}>Add</Button>

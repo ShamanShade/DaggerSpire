@@ -83,11 +83,11 @@ function SessionView({ rec }: { rec: CampaignRecord<'session'> }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-panel p-4">
         <span className="font-display text-2xl text-muted">#{d.number}</span>
-        {editable ? <Input value={d.title} onChange={(e) => set({ title: e.target.value })} placeholder="Session title" className="w-72 font-display text-lg" /> : <h2 className="font-display text-xl">{d.title}</h2>}
+        {editable ? <Input value={d.title} onChange={(e) => set({ title: e.target.value })} placeholder="Session title" className="w-72 max-w-full font-display text-lg" /> : <h2 className="font-display text-xl">{d.title}</h2>}
         {d.startedAt && <span className={cx('font-mono text-lg', d.status === 'live' ? 'text-danger' : 'text-muted')}>{fmt(elapsed)}</span>}
         {editable && <SaveState state={state} />}
         {editable && (
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
             {d.status !== 'live' && d.status !== 'done' && <Button variant="primary" icon={<Play className="size-4" />} onClick={() => void start()}>{d.status === 'paused' ? 'Resume' : 'Start session'}</Button>}
             {d.status === 'live' && <Button icon={<Pause className="size-4" />} onClick={pause}>Pause</Button>}
             {(d.status === 'live' || d.status === 'paused') && <Button variant="danger" icon={<Square className="size-4" />} onClick={() => void end()}>End</Button>}

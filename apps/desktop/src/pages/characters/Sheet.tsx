@@ -93,7 +93,7 @@ export function CharacterSheet({ ch, onChange, content, readOnly, characterId, h
         <ImagePicker value={ch.portrait} onChange={(id) => set({ portrait: id })} label="Portrait" className="size-28" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-3xl font-bold">{ch.name || 'Unnamed'}</h1>
+            <h1 className="font-display text-2xl font-bold break-words sm:text-3xl">{ch.name || 'Unnamed'}</h1>
             {ch.pronouns && <span className="text-muted">({ch.pronouns})</span>}
             {ch.dead && <Badge tone="danger">Dead</Badge>}
             {ch.unconscious && <Badge tone="danger">Unconscious</Badge>}

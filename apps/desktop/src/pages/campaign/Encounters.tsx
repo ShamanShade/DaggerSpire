@@ -144,7 +144,7 @@ function EncounterView({ rec, partyTier }: { rec: CampaignRecord<'encounter'>; p
           Battle Points {bp.spent}/{bp.budget}
         </div>
         <SaveState state={state} />
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex flex-wrap justify-end gap-2">
           <Button icon={<MapIcon className="size-4" />} onClick={() => void toScene()}>{d.sceneId ? 'Update scene' : 'Put on tabletop'}</Button>
           {d.status !== 'active' ? <Button variant="primary" icon={<Play className="size-4" />} onClick={() => void start()}>Start</Button> : <Button variant="danger" icon={<Square className="size-4" />} onClick={() => void end()}>End</Button>}
           <IconButton label="Delete encounter" onClick={async () => (await ask({ title: 'Delete this encounter?', danger: true })) && (await c.remove(rec), navigate(`/c/${c.key}/encounters`))}><Trash2 className="size-4" /></IconButton>

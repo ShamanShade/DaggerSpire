@@ -16,7 +16,7 @@ export function CharacterTile({ r, origin, onClick }: { r: CampaignRecord; origi
   const ch = r.data as CharacterData;
   const d = derive(ch, SRD);
   return (
-    <button onClick={onClick} className="group flex gap-4 rounded-xl border border-line bg-panel p-4 text-left shadow-[var(--shadow)] transition hover:border-accent">
+    <button onClick={onClick} className="group flex w-full gap-4 rounded-xl border border-line bg-panel p-4 text-left shadow-[var(--shadow)] transition hover:border-accent">
       <Avatar name={ch.name || '?'} url={app.fileUrl(origin, ch.portrait)} size={56} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2"><span className="truncate font-display text-lg font-semibold group-hover:text-accent">{ch.name || 'Unnamed'}</span>{ch.dead && <Badge tone="danger">Dead</Badge>}</div>

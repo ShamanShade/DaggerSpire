@@ -60,7 +60,7 @@ export function EntityWorkspace<K extends RecordKind>({
   };
   const groups = groupBy ? (sort ? [...new Set(shown.map(groupBy))] : [...new Set(shown.map(groupBy))].sort()) : [''];
   return (
-    <div className="grid h-[calc(100dvh-11rem)] min-h-[480px] gap-5 md:grid-cols-[300px_1fr]">
+    <div className="grid gap-5 md:h-[calc(100dvh-11rem)] md:min-h-[480px] md:grid-cols-[300px_1fr]">
       <aside className={cx('min-h-0 flex-col rounded-xl border border-line bg-panel md:flex', selectedId ? 'hidden' : 'flex')}>
         <div className="space-y-2 border-b border-line p-3">
           {sidebarTop}
@@ -95,8 +95,8 @@ export function EntityWorkspace<K extends RecordKind>({
       {/* Phones show the list or the open record, with a way back to the list. */}
       <section className={cx('min-h-0 overflow-y-auto rounded-xl border border-line bg-panel md:block', selectedId ? 'block' : 'hidden')}>
         {selectedId && (
-          <button onClick={() => select(null)} className="flex items-center gap-1 px-4 pt-3 text-sm text-muted md:hidden">
-            <ChevronLeft className="size-4" /> All {KIND_INFO[kind].plural.toLowerCase()}
+          <button onClick={() => select(null)} className="flex items-center gap-1 px-3 pb-1 pt-3 text-sm text-muted md:hidden">
+            <ChevronLeft className="size-4" /> All {KIND_INFO[kind].plural}
           </button>
         )}
         {selected ? (
@@ -140,7 +140,7 @@ function RecordEditor<K extends RecordKind>({ rec, editor, secretsLabel, onDelet
   const set = (patch: Partial<KindData[K]>) => setDraft((d) => ({ ...d, data: { ...d.data, ...patch } }));
   const secrets = String((draft.gm as { secrets?: string } | undefined)?.secrets ?? '');
   return (
-    <div className="p-5">
+    <div className="p-3 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Badge>{KIND_INFO[rec.kind].label}</Badge>

@@ -45,7 +45,7 @@ function NpcEditor({ data, set, readOnly, id }: { data: NpcData; set: (p: Partia
   const adversary = data.adversaryId ? c.content.adversaries.find((a) => a.id === data.adversaryId) : undefined;
   return (
     <div className="space-y-4">
-      <div className="flex gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row">
         <ImagePicker value={data.portrait} onChange={(portrait) => set({ portrait })} label="Portrait" className="size-32" />
         <div className="grid flex-1 gap-3 sm:grid-cols-2">
           <Field label="Name" className="sm:col-span-2"><Input disabled={readOnly} value={data.name} onChange={(e) => set({ name: e.target.value })} className="font-display text-lg" /></Field>

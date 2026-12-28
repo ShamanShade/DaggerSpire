@@ -47,7 +47,8 @@ export function RichText({ value, onChange, placeholder, minHeight = 160, origin
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
   });
   useEffect(() => {
-    if (editor && value !== editor.getHTML() && !editor.isFocused) editor.commands.setContent(value || '', { emitUpdate: false });
+    // Leaving for a page that is still loading re-runs this after the editor is gone.
+    if (editor && !editor.isDestroyed && value !== editor.getHTML() && !editor.isFocused) editor.commands.setContent(value || '', { emitUpdate: false });
   }, [value, editor]);
   if (!editor) return null;
   const b = (label: string, icon: ReactNode, run: () => void, active?: boolean) => (
@@ -67,7 +68,7 @@ export function RichText({ value, onChange, placeholder, minHeight = 160, origin
   };
   return (
     <div className="rounded-lg border border-line bg-bg2 focus-within:border-accent">
-      <div className="flex flex-wrap items-center gap-0.5 border-b border-line px-1 py-1">
+      <div className="flex items-center gap-0.5 overflow-x-auto border-b border-line px-1 py-1 [scrollbar-width:none] sm:flex-wrap">
         {b('Bold', <Bold className="size-4" />, () => editor.chain().focus().toggleBold().run(), editor.isActive('bold'))}
         {b('Italic', <Italic className="size-4" />, () => editor.chain().focus().toggleItalic().run(), editor.isActive('italic'))}
         {b('Heading', <Heading1 className="size-4" />, () => editor.chain().focus().toggleHeading({ level: 2 }).run(), editor.isActive('heading', { level: 2 }))}
@@ -217,7 +218,7 @@ export function VisibilityPicker({ value, onChange, allowGm = true, sharedWith, 
     <div className="space-y-2">
       <div className="flex flex-wrap gap-1">
         {opts.map((v) => (
-          <button key={v} onClick={() => onChange(v)} className={cx('inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs', value === v ? 'border-accent bg-accent/15 text-ink' : 'border-line text-muted hover:text-ink')}>
+          <button key={v} onClick={() => onChange(v)} className={cx('inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs pointer-coarse:py-2', value === v ? 'border-accent bg-accent/15 text-ink' : 'border-line text-muted hover:text-ink')}>
             {icons[v]} {VISIBILITY_LABELS[v]}
           </button>
         ))}
@@ -292,7 +293,7 @@ export function ImagePicker({ value, onChange, label = 'Image', gmOnly, classNam
   return (
     <div className={cx('group relative overflow-hidden border border-line bg-bg2', round ? 'rounded-full' : 'rounded-xl', className ?? 'size-28')}>
       {url ? <img src={url} alt="" className="size-full object-cover" /> : <div className="flex size-full flex-col items-center justify-center gap-1 text-faint"><ImageIcon className="size-6" /><span className="text-[10px]">{label}</span></div>}
-      <div className="absolute inset-0 flex items-center justify-center gap-1 bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
+      <div className="absolute inset-0 flex items-center justify-center gap-1 bg-black/60 opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:flex-wrap pointer-coarse:content-end pointer-coarse:pb-1 pointer-coarse:bg-black/20 pointer-coarse:opacity-100">
         <Button size="sm" variant="primary" busy={busy} onClick={pick}>
           {value ? 'Change' : 'Upload'}
         </Button>

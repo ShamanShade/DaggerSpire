@@ -144,6 +144,7 @@ function Shell() {
         <main className="min-h-0 flex-1 overflow-y-auto">
           <Suspense fallback={<Loading />}>{inCampaign ? <CampaignRoutes page={page ?? 'overview'} /> : <MainRoutes />}</Suspense>
         </main>
+        {inCampaign && <BottomNav />}
       </div>
     </div>
   );
@@ -376,6 +377,28 @@ function Sidebar({ open: navOpen, onClose }: { open: boolean; onClose: () => voi
     </>
   );
 }
+
+/** Phones: the pages used most at the table, in thumb's reach. Everything else stays in the menu. */
+function BottomNav() {
+  const { route } = useApp();
+  const c = useCampaign();
+  const items: [string, string, ReactNode][] = [
+    ['overview', 'Overview', <Home />], ['characters', 'Characters', <UserRound />], ['story', 'Story', <BookMarked />], ['tabletop', 'Tabletop', <Map />], ['dice', 'Dice', <Dices />],
+  ];
+  return (
+    <nav aria-label="Quick pages" className="bottom-nav flex shrink-0 border-t border-line bg-bg2 pb-[env(safe-area-inset-bottom)] md:hidden">
+      {items.map(([page, label, icon]) => {
+        const active = route.parts[2] === page;
+        return (
+          <button key={page} onClick={() => navigate(`/c/${c.key}/${page}`)} aria-current={active ? 'page' : undefined} className={cx('flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[11px] [&_svg]:size-5', active ? 'text-accent' : 'text-muted')}>
+            {icon}
+            {label}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
 const ROLE_SHORT = { gm: 'Game Master', cogm: 'Co-GM', player: 'Player', observer: 'Observer' } as const;
 
 function TopBar({ onMenu }: { onMenu: () => void }) {
@@ -424,7 +447,7 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
       {app.connection && <NotificationBell />}
       <button onClick={() => navigate('/settings/profile')} className="flex items-center gap-2 rounded-full py-0.5 pl-0.5 pr-2 hover:bg-panel2">
         <div className="flex size-7 items-center justify-center rounded-full bg-accent/20 text-xs font-bold text-accent">{(app.connection?.user.name ?? app.profile.name ?? '?').slice(0, 1).toUpperCase()}</div>
-        <SettingsIcon className="size-3.5 text-faint" />
+        <SettingsIcon className="hidden size-3.5 text-faint sm:block" />
       </button>
     </header>
   );
