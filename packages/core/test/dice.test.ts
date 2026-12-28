@@ -80,6 +80,14 @@ test('export bundles round-trip, re-key, and can be player-safe', () => {
   assert.notEqual(re.records[0].id, 'a');
   assert.equal((re.records[0].data as { factionId: string }).factionId, re.records[1].id, 'references follow the new ids');
   assert.equal(re.records[0].campaignId, 'camp2');
+  // Homebrew ids (hb-<record id>), ds:// links and campaign state follow the new ids too.
+  const boss = { ...rec('h', 'gm', {}), kind: 'homebrew', data: { ...BLANKS.homebrew(), collection: 'adversaries', entry: { name: 'Boss' } } } as CampaignRecord;
+  const guard = rec('g', 'gm', { adversaryId: 'hb-h', description: '<a href="ds://npc/a">Ally</a> <a href="ds://npc/gone">x</a>' });
+  const linked = rekeyBundle({ ...full, campaign: { ...full.campaign!, state: { activeSceneId: 'b' } }, records: [guard, boss, a, b] }, () => `new${n++}`, 'me', 'camp2');
+  const [g2, h2, a2, b2] = linked.records;
+  assert.equal((g2.data as { adversaryId: string }).adversaryId, `hb-${h2.id}`);
+  assert.equal((g2.data as { description: string }).description, `<a href="ds://npc/${a2.id}">Ally</a> <a href="ds://npc/gone">x</a>`);
+  assert.deepEqual([linked.campaign!.id, linked.campaign!.state.activeSceneId], ['camp2', b2.id]);
   assert.throws(() => parseBundle('{"format":"other"}'));
   assert.throws(() => parseBundle('not json'));
   assert.throws(() => parseBundle(JSON.stringify({ ...full, version: 99 })));

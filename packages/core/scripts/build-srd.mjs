@@ -254,6 +254,8 @@ if (process.argv[3]) {
 }
 for (const s of data.subclasses) if (!data.classes.some((c) => c.id === s.classId)) throw new Error(`subclass without class: ${s.name}`);
 for (const w of data.weapons) if (!/^\d*d\d+([+-]\d+)? (phy|mag)/.test(w.damage)) throw new Error(`weapon damage ${w.name}: ${w.damage}`);
+const leftover = JSON.stringify(data).match(/@\w+[.[][^"]{0,60}/);
+if (leftover) throw new Error(`unresolved Foundry text: ${leftover[0]}`);
 
 writeFileSync(
   out,

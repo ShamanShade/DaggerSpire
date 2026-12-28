@@ -83,6 +83,7 @@ test('battle points', () => {
   // 4 PCs: budget 14. Two Standards (4) + a Leader (3) + 5 Minions (2 groups) = 9.
   const r = battleBudget(4, 1, [four('Standard'), four('Standard'), four('Leader'), ...Array(5).fill(four('Minion'))]);
   assert.deepEqual([r.budget, r.spent, r.left], [14, 9, 5]);
+  assert.deepEqual([battleBudget(4, 1, [four('Horde (5/HP)'), four('Horde')]).spent, battleBudget(4, 1, [four('Horde (5/HP)')]).applied.length], [4, 0]);
   const solos = battleBudget(4, 2, [four('Solo', 2), four('Solo', 1)], ['harder']);
   assert.deepEqual(solos.applied.sort(), ['harder', 'lowerTier', 'manySolos']);
   assert.equal(solos.budget, 14 + 2 - 2 + 1);

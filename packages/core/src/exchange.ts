@@ -68,14 +68,18 @@ export function parseBundle(text: string): ExportBundle {
 
 /**
  * Re-keys an import so it never overwrites existing data: new ids for every record (and the campaign),
- * with references inside record data rewritten to match.
+ * with references inside record and campaign data (ids, homebrew ids, ds:// links) rewritten to match.
  */
 export function rekeyBundle(b: ExportBundle, newId: () => string, ownerId: string, campaignId: string | null): ExportBundle {
   const map = new Map<string, string>();
-  for (const r of b.records) map.set(r.id, newId());
+  for (const r of b.records) {
+    const id = newId();
+    map.set(r.id, id);
+    if (r.kind === 'homebrew') map.set(`hb-${r.id}`, `hb-${id}`); // the id buildContent gives the entry
+  }
   if (b.campaign) map.set(b.campaign.id, campaignId ?? newId());
   const rewrite = (v: unknown): unknown => {
-    if (typeof v === 'string') return map.get(v) ?? v;
+    if (typeof v === 'string') return map.get(v) ?? v.replace(/(ds:\/\/\w+\/)([\w-]+)/g, (_, link, id) => link + (map.get(id) ?? id));
     if (Array.isArray(v)) return v.map(rewrite);
     if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, rewrite(x)]));
     return v;
@@ -83,7 +87,7 @@ export function rekeyBundle(b: ExportBundle, newId: () => string, ownerId: strin
   const now = Date.now();
   return {
     ...b,
-    campaign: b.campaign && { ...b.campaign, id: map.get(b.campaign.id)! },
+    campaign: b.campaign && (rewrite(b.campaign) as ExportCampaign),
     records: b.records.map((r) => ({
       ...r,
       id: map.get(r.id)!,
